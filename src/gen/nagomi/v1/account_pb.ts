@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file nagomi/v1/account.proto.
  */
 export const file_nagomi_v1_account: GenFile = /*@__PURE__*/
-  fileDesc("ChduYWdvbWkvdjEvYWNjb3VudC5wcm90bxIJbmFnb21pLnYxIswFCgdBY2NvdW50EgoKAmlkGAEgASgDEhoKCG93bmVyX2lkGAIgASgJQgi6SAVyA7ABARIXCgRuYW1lGAMgASgJQgm6SAZyBBABGGQSFwoEYmFuaxgEIAEoCUIJukgGcgQQARhkEi4KBHR5cGUYBSABKA4yFi5uYWdvbWkudjEuQWNjb3VudFR5cGVCCLpIBYIBAhABEioKDmFuY2hvcl9iYWxhbmNlGAYgASgLMhIuZ29vZ2xlLnR5cGUuTW9uZXkSLwoLYW5jaG9yX2RhdGUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiUKDWZyaWVuZGx5X25hbWUYCiABKAlCCbpIBnIEEAEYMkgAiAEBEg8KB2FsaWFzZXMYDiADKAkSKwoNbWFpbl9jdXJyZW5jeRgLIAEoCUIUukgRcg8yCl5bQS1aXXszfSSYAQMSJwoFY29sb3IYDCABKAlCGLpIFXITMhFeI1swLTlhLWZBLUZdezZ9JBIjCgdiYWxhbmNlGA0gASgLMhIuZ29vZ2xlLnR5cGUuTW9uZXkSGAoQc3RhdGVtZW50X2RyaXZlbhgPIAEoCBIwChBzdGF0ZW1lbnRzX3N0YXJ0GBAgASgLMhEuZ29vZ2xlLnR5cGUuRGF0ZUgBiAEBEikKCWNsb3NlZF9hdBgSIAEoCzIRLmdvb2dsZS50eXBlLkRhdGVIAogBAUIQCg5fZnJpZW5kbHlfbmFtZUITChFfc3RhdGVtZW50c19zdGFydEIMCgpfY2xvc2VkX2F0SgQIERASUhVzdGF0ZW1lbnRfcmVsZWFzZV9kYXkilwEKDkFjY291bnRCYWxhbmNlEgoKAmlkGAEgASgDEgwKBG5hbWUYAiABKAkSLAoMYWNjb3VudF90eXBlGAMgASgOMhYubmFnb21pLnYxLkFjY291bnRUeXBlEisKD2N1cnJlbnRfYmFsYW5jZRgEIAEoCzISLmdvb2dsZS50eXBlLk1vbmV5EhAKCGN1cnJlbmN5GAUgASgJYgZwcm90bzM", [file_google_type_money, file_nagomi_v1_enums, file_buf_validate_validate, file_google_protobuf_timestamp, file_google_type_date]);
+  fileDesc("ChduYWdvbWkvdjEvYWNjb3VudC5wcm90bxIJbmFnb21pLnYxIvAFCgdBY2NvdW50EgoKAmlkGAEgASgDEhoKCG93bmVyX2lkGAIgASgJQgi6SAVyA7ABARIXCgRuYW1lGAMgASgJQgm6SAZyBBABGGQSFwoEYmFuaxgEIAEoCUIJukgGcgQQARhkEi4KBHR5cGUYBSABKA4yFi5uYWdvbWkudjEuQWNjb3VudFR5cGVCCLpIBYIBAhABEioKDmFuY2hvcl9iYWxhbmNlGAYgASgLMhIuZ29vZ2xlLnR5cGUuTW9uZXkSLwoLYW5jaG9yX2RhdGUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiUKDWZyaWVuZGx5X25hbWUYCiABKAlCCbpIBnIEEAEYMkgAiAEBEg8KB2FsaWFzZXMYDiADKAkSKwoNbWFpbl9jdXJyZW5jeRgLIAEoCUIUukgRcg8yCl5bQS1aXXszfSSYAQMSJwoFY29sb3IYDCABKAlCGLpIFXITMhFeI1swLTlhLWZBLUZdezZ9JBIjCgdiYWxhbmNlGA0gASgLMhIuZ29vZ2xlLnR5cGUuTW9uZXkSGAoQc3RhdGVtZW50X2RyaXZlbhgPIAEoCBIwChBzdGF0ZW1lbnRzX3N0YXJ0GBAgASgLMhEuZ29vZ2xlLnR5cGUuRGF0ZUgBiAEBEikKCWNsb3NlZF9hdBgSIAEoCzIRLmdvb2dsZS50eXBlLkRhdGVIAogBARIVCghncm91cF9pZBgTIAEoA0gDiAEBQhAKDl9mcmllbmRseV9uYW1lQhMKEV9zdGF0ZW1lbnRzX3N0YXJ0QgwKCl9jbG9zZWRfYXRCCwoJX2dyb3VwX2lkSgQIERASUhVzdGF0ZW1lbnRfcmVsZWFzZV9kYXkivAEKDEFjY291bnRHcm91cBIKCgJpZBgBIAEoAxIXCgRuYW1lGAIgASgJQgm6SAZyBBABGGQSJwoFY29sb3IYAyABKAlCGLpIFXITMhFeI1swLTlhLWZBLUZdezZ9JBIuCgpjcmVhdGVkX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKXAQoOQWNjb3VudEJhbGFuY2USCgoCaWQYASABKAMSDAoEbmFtZRgCIAEoCRIsCgxhY2NvdW50X3R5cGUYAyABKA4yFi5uYWdvbWkudjEuQWNjb3VudFR5cGUSKwoPY3VycmVudF9iYWxhbmNlGAQgASgLMhIuZ29vZ2xlLnR5cGUuTW9uZXkSEAoIY3VycmVuY3kYBSABKAliBnByb3RvMw", [file_google_type_money, file_nagomi_v1_enums, file_buf_validate_validate, file_google_protobuf_timestamp, file_google_type_date]);
 
 /**
  * @generated from message nagomi.v1.Account
@@ -116,6 +116,14 @@ export type Account = Message<"nagomi.v1.Account"> & {
    * @generated from field: optional google.type.Date closed_at = 18;
    */
   closedAt?: Date;
+
+  /**
+   * a group gathers accounts that are one place to the user (every wise currency
+   * balance). only for viewing and filtering; rules and imports still see the account
+   *
+   * @generated from field: optional int64 group_id = 19;
+   */
+  groupId?: bigint;
 };
 
 /**
@@ -124,6 +132,43 @@ export type Account = Message<"nagomi.v1.Account"> & {
  */
 export const AccountSchema: GenMessage<Account> = /*@__PURE__*/
   messageDesc(file_nagomi_v1_account, 0);
+
+/**
+ * @generated from message nagomi.v1.AccountGroup
+ */
+export type AccountGroup = Message<"nagomi.v1.AccountGroup"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string color = 3;
+   */
+  color: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 4;
+   */
+  createdAt?: Timestamp;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 5;
+   */
+  updatedAt?: Timestamp;
+};
+
+/**
+ * Describes the message nagomi.v1.AccountGroup.
+ * Use `create(AccountGroupSchema)` to create a new message.
+ */
+export const AccountGroupSchema: GenMessage<AccountGroup> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account, 1);
 
 /**
  * @generated from message nagomi.v1.AccountBalance
@@ -160,5 +205,5 @@ export type AccountBalance = Message<"nagomi.v1.AccountBalance"> & {
  * Use `create(AccountBalanceSchema)` to create a new message.
  */
 export const AccountBalanceSchema: GenMessage<AccountBalance> = /*@__PURE__*/
-  messageDesc(file_nagomi_v1_account, 1);
+  messageDesc(file_nagomi_v1_account, 2);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { Ellipsis, Merge, Pencil, Trash2 } from "lucide-react";
+import { Ellipsis, Merge, Pencil, Trash2, Ungroup } from "lucide-react";
 import { useState } from "react";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ interface AccountRowProps {
 	onToggle: () => void;
 	onEdit: () => void;
 	onMerge?: () => void;
+	onRemoveFromGroup?: () => void;
 	onDelete: () => void;
 	onSetAnchor: (amount: number) => Promise<void>;
 }
@@ -49,6 +50,7 @@ export function AccountRow({
 	onToggle,
 	onEdit,
 	onMerge,
+	onRemoveFromGroup,
 	onDelete,
 	onSetAnchor,
 }: AccountRowProps) {
@@ -101,6 +103,11 @@ export function AccountRow({
 			{onMerge && (
 				<Item onClick={onMerge}>
 					<Merge /> Merge into…
+				</Item>
+			)}
+			{onRemoveFromGroup && (
+				<Item onClick={onRemoveFromGroup}>
+					<Ungroup /> Remove from group
 				</Item>
 			)}
 			<Separator />

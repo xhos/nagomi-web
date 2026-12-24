@@ -311,3 +311,52 @@ export function useSetAnchorBalance() {
 		error: mutation.error,
 	};
 }
+
+export function useAccountGroups() {
+	const userId = useUserId();
+	const { data: groups = [], isLoading } = useQuery({
+		queryKey: ["account-groups", userId],
+		queryFn: () => accountsApi.listGroups(userId as string),
+		enabled: !!userId,
+		staleTime: 5 * 60 * 1000,
+	});
+	return { groups, isLoading };
+}
+
+// every group change can move accounts, so both lists refresh
+function useGroupMutation<T>(
+	fn: (userId: string, data: T) => Promise<unknown>,
+) {
+	const userId = useUserId();
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (data: T) => {
+			if (!userId) throw new Error("User not authenticated");
+			return fn(userId, data);
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: ["accounts"] });
+			queryClient.invalidateQueries({ queryKey: ["account-groups"] });
+		},
+	});
+}
+
+export const useCreateAccountGroup = () =>
+	useGroupMutation(
+		(userId, data: { name: string; color?: string; accountIds: bigint[] }) =>
+			accountsApi.createGroup(userId, data),
+	);
+
+export const useUpdateAccountGroup = () =>
+	useGroupMutation(
+		(userId, data: { id: bigint; name?: string; color?: string }) =>
+			accountsApi.updateGroup(userId, data),
+	);
+
+export const useDeleteAccountGroup = () =>
+	useGroupMutation((userId, id: bigint) => accountsApi.deleteGroup(userId, id));
+
+export const useSetAccountsGroup = () =>
+	useGroupMutation((userId, data: { accountIds: bigint[]; groupId?: bigint }) =>
+		accountsApi.setGroup(userId, data.accountIds, data.groupId),
+	);

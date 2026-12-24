@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Account } from "./account_pb";
+import type { Account, AccountGroup } from "./account_pb";
 import { file_nagomi_v1_account } from "./account_pb";
 import type { Money } from "../../google/type/money_pb";
 import { file_google_type_money } from "../../google/type/money_pb";
@@ -21,7 +21,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file nagomi/v1/account_services.proto.
  */
 export const file_nagomi_v1_account_services: GenFile = /*@__PURE__*/
-  fileDesc("CiBuYWdvbWkvdjEvYWNjb3VudF9zZXJ2aWNlcy5wcm90bxIJbmFnb21pLnYxIjAKE0xpc3RBY2NvdW50c1JlcXVlc3QSGQoHdXNlcl9pZBgBIAEoCUIIukgFcgOwAQEiPAoUTGlzdEFjY291bnRzUmVzcG9uc2USJAoIYWNjb3VudHMYASADKAsyEi5uYWdvbWkudjEuQWNjb3VudCJDChFHZXRBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARITCgJpZBgCIAEoA0IHukgEIgIgACI5ChJHZXRBY2NvdW50UmVzcG9uc2USIwoHYWNjb3VudBgBIAEoCzISLm5hZ29taS52MS5BY2NvdW50IrYCChRDcmVhdGVBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIMCgRuYW1lGAIgASgJEgwKBGJhbmsYAyABKAkSJAoEdHlwZRgEIAEoDjIWLm5hZ29taS52MS5BY2NvdW50VHlwZRIaCg1mcmllbmRseV9uYW1lGAUgASgJSACIAQESKgoOYW5jaG9yX2JhbGFuY2UYBiABKAsyEi5nb29nbGUudHlwZS5Nb25leRIVCg1tYWluX2N1cnJlbmN5GAcgASgJEiwKBWNvbG9yGAggASgJQhi6SBVyEzIRXiNbMC05YS1mQS1GXXs2fSRIAYgBARIYChBzdGF0ZW1lbnRfZHJpdmVuGAkgASgIQhAKDl9mcmllbmRseV9uYW1lQggKBl9jb2xvciI8ChVDcmVhdGVBY2NvdW50UmVzcG9uc2USIwoHYWNjb3VudBgBIAEoCzISLm5hZ29taS52MS5BY2NvdW50IuIFChRVcGRhdGVBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARITCgJpZBgCIAEoA0IHukgEIgIgABIvCgt1cGRhdGVfbWFzaxgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2sSEQoEbmFtZRgEIAEoCUgAiAEBEhEKBGJhbmsYBSABKAlIAYgBARIxCgxhY2NvdW50X3R5cGUYBiABKA4yFi5uYWdvbWkudjEuQWNjb3VudFR5cGVIAogBARIaCg1mcmllbmRseV9uYW1lGAcgASgJSAOIAQESNAoLYW5jaG9yX2RhdGUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSASIAQESLwoOYW5jaG9yX2JhbGFuY2UYCSABKAsyEi5nb29nbGUudHlwZS5Nb25leUgFiAEBEhoKDW1haW5fY3VycmVuY3kYCiABKAlIBogBARIsCgVjb2xvchgLIAEoCUIYukgVchMyEV4jWzAtOWEtZkEtRl17Nn0kSAeIAQESHQoQc3RhdGVtZW50X2RyaXZlbhgMIAEoCEgIiAEBEjAKEHN0YXRlbWVudHNfc3RhcnQYDSABKAsyES5nb29nbGUudHlwZS5EYXRlSAmIAQESKQoJY2xvc2VkX2F0GA8gASgLMhEuZ29vZ2xlLnR5cGUuRGF0ZUgKiAEBQgcKBV9uYW1lQgcKBV9iYW5rQg8KDV9hY2NvdW50X3R5cGVCEAoOX2ZyaWVuZGx5X25hbWVCDgoMX2FuY2hvcl9kYXRlQhEKD19hbmNob3JfYmFsYW5jZUIQCg5fbWFpbl9jdXJyZW5jeUIICgZfY29sb3JCEwoRX3N0YXRlbWVudF9kcml2ZW5CEwoRX3N0YXRlbWVudHNfc3RhcnRCDAoKX2Nsb3NlZF9hdEoECA4QD1IVc3RhdGVtZW50X3JlbGVhc2VfZGF5IhcKFVVwZGF0ZUFjY291bnRSZXNwb25zZSJGChREZWxldGVBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARITCgJpZBgCIAEoA0IHukgEIgIgACIuChVEZWxldGVBY2NvdW50UmVzcG9uc2USFQoNYWZmZWN0ZWRfcm93cxgBIAEoAyJoChZBZGRBY2NvdW50QWxpYXNSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBEhsKCmFjY291bnRfaWQYAiABKANCB7pIBCICIAASFgoFYWxpYXMYAyABKAlCB7pIBHICEAEiGQoXQWRkQWNjb3VudEFsaWFzUmVzcG9uc2UiawoZUmVtb3ZlQWNjb3VudEFsaWFzUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIbCgphY2NvdW50X2lkGAIgASgDQge6SAQiAiAAEhYKBWFsaWFzGAMgASgJQge6SARyAhABIhwKGlJlbW92ZUFjY291bnRBbGlhc1Jlc3BvbnNlImMKGFNldEFjY291bnRBbGlhc2VzUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIbCgphY2NvdW50X2lkGAIgASgDQge6SAQiAiAAEg8KB2FsaWFzZXMYAyADKAkiGwoZU2V0QWNjb3VudEFsaWFzZXNSZXNwb25zZSJOChlGaW5kQWNjb3VudEJ5QWxpYXNSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBEhYKBWFsaWFzGAIgASgJQge6SARyAhABIkEKGkZpbmRBY2NvdW50QnlBbGlhc1Jlc3BvbnNlEiMKB2FjY291bnQYASABKAsyEi5uYWdvbWkudjEuQWNjb3VudCJ9ChRNZXJnZUFjY291bnRzUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIjChJwcmltYXJ5X2FjY291bnRfaWQYAiABKANCB7pIBCICIAASJQoUc2Vjb25kYXJ5X2FjY291bnRfaWQYAyABKANCB7pIBCICIAAiWAoVTWVyZ2VBY2NvdW50c1Jlc3BvbnNlEiMKB2FjY291bnQYASABKAsyEi5uYWdvbWkudjEuQWNjb3VudBIaChJ0cmFuc2FjdGlvbnNfbW92ZWQYAiABKAMy/AYKDkFjY291bnRTZXJ2aWNlEk8KDExpc3RBY2NvdW50cxIeLm5hZ29taS52MS5MaXN0QWNjb3VudHNSZXF1ZXN0Gh8ubmFnb21pLnYxLkxpc3RBY2NvdW50c1Jlc3BvbnNlEkkKCkdldEFjY291bnQSHC5uYWdvbWkudjEuR2V0QWNjb3VudFJlcXVlc3QaHS5uYWdvbWkudjEuR2V0QWNjb3VudFJlc3BvbnNlElIKDUNyZWF0ZUFjY291bnQSHy5uYWdvbWkudjEuQ3JlYXRlQWNjb3VudFJlcXVlc3QaIC5uYWdvbWkudjEuQ3JlYXRlQWNjb3VudFJlc3BvbnNlElIKDVVwZGF0ZUFjY291bnQSHy5uYWdvbWkudjEuVXBkYXRlQWNjb3VudFJlcXVlc3QaIC5uYWdvbWkudjEuVXBkYXRlQWNjb3VudFJlc3BvbnNlElIKDURlbGV0ZUFjY291bnQSHy5uYWdvbWkudjEuRGVsZXRlQWNjb3VudFJlcXVlc3QaIC5uYWdvbWkudjEuRGVsZXRlQWNjb3VudFJlc3BvbnNlElgKD0FkZEFjY291bnRBbGlhcxIhLm5hZ29taS52MS5BZGRBY2NvdW50QWxpYXNSZXF1ZXN0GiIubmFnb21pLnYxLkFkZEFjY291bnRBbGlhc1Jlc3BvbnNlEmEKElJlbW92ZUFjY291bnRBbGlhcxIkLm5hZ29taS52MS5SZW1vdmVBY2NvdW50QWxpYXNSZXF1ZXN0GiUubmFnb21pLnYxLlJlbW92ZUFjY291bnRBbGlhc1Jlc3BvbnNlEl4KEVNldEFjY291bnRBbGlhc2VzEiMubmFnb21pLnYxLlNldEFjY291bnRBbGlhc2VzUmVxdWVzdBokLm5hZ29taS52MS5TZXRBY2NvdW50QWxpYXNlc1Jlc3BvbnNlEmEKEkZpbmRBY2NvdW50QnlBbGlhcxIkLm5hZ29taS52MS5GaW5kQWNjb3VudEJ5QWxpYXNSZXF1ZXN0GiUubmFnb21pLnYxLkZpbmRBY2NvdW50QnlBbGlhc1Jlc3BvbnNlElIKDU1lcmdlQWNjb3VudHMSHy5uYWdvbWkudjEuTWVyZ2VBY2NvdW50c1JlcXVlc3QaIC5uYWdvbWkudjEuTWVyZ2VBY2NvdW50c1Jlc3BvbnNlYgZwcm90bzM", [file_nagomi_v1_account, file_google_type_money, file_nagomi_v1_enums, file_buf_validate_validate, file_google_protobuf_field_mask, file_google_protobuf_timestamp, file_google_type_date]);
+  fileDesc("CiBuYWdvbWkvdjEvYWNjb3VudF9zZXJ2aWNlcy5wcm90bxIJbmFnb21pLnYxIjAKE0xpc3RBY2NvdW50c1JlcXVlc3QSGQoHdXNlcl9pZBgBIAEoCUIIukgFcgOwAQEiPAoUTGlzdEFjY291bnRzUmVzcG9uc2USJAoIYWNjb3VudHMYASADKAsyEi5uYWdvbWkudjEuQWNjb3VudCJDChFHZXRBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARITCgJpZBgCIAEoA0IHukgEIgIgACI5ChJHZXRBY2NvdW50UmVzcG9uc2USIwoHYWNjb3VudBgBIAEoCzISLm5hZ29taS52MS5BY2NvdW50IrYCChRDcmVhdGVBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIMCgRuYW1lGAIgASgJEgwKBGJhbmsYAyABKAkSJAoEdHlwZRgEIAEoDjIWLm5hZ29taS52MS5BY2NvdW50VHlwZRIaCg1mcmllbmRseV9uYW1lGAUgASgJSACIAQESKgoOYW5jaG9yX2JhbGFuY2UYBiABKAsyEi5nb29nbGUudHlwZS5Nb25leRIVCg1tYWluX2N1cnJlbmN5GAcgASgJEiwKBWNvbG9yGAggASgJQhi6SBVyEzIRXiNbMC05YS1mQS1GXXs2fSRIAYgBARIYChBzdGF0ZW1lbnRfZHJpdmVuGAkgASgIQhAKDl9mcmllbmRseV9uYW1lQggKBl9jb2xvciI8ChVDcmVhdGVBY2NvdW50UmVzcG9uc2USIwoHYWNjb3VudBgBIAEoCzISLm5hZ29taS52MS5BY2NvdW50IuIFChRVcGRhdGVBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARITCgJpZBgCIAEoA0IHukgEIgIgABIvCgt1cGRhdGVfbWFzaxgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2sSEQoEbmFtZRgEIAEoCUgAiAEBEhEKBGJhbmsYBSABKAlIAYgBARIxCgxhY2NvdW50X3R5cGUYBiABKA4yFi5uYWdvbWkudjEuQWNjb3VudFR5cGVIAogBARIaCg1mcmllbmRseV9uYW1lGAcgASgJSAOIAQESNAoLYW5jaG9yX2RhdGUYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSASIAQESLwoOYW5jaG9yX2JhbGFuY2UYCSABKAsyEi5nb29nbGUudHlwZS5Nb25leUgFiAEBEhoKDW1haW5fY3VycmVuY3kYCiABKAlIBogBARIsCgVjb2xvchgLIAEoCUIYukgVchMyEV4jWzAtOWEtZkEtRl17Nn0kSAeIAQESHQoQc3RhdGVtZW50X2RyaXZlbhgMIAEoCEgIiAEBEjAKEHN0YXRlbWVudHNfc3RhcnQYDSABKAsyES5nb29nbGUudHlwZS5EYXRlSAmIAQESKQoJY2xvc2VkX2F0GA8gASgLMhEuZ29vZ2xlLnR5cGUuRGF0ZUgKiAEBQgcKBV9uYW1lQgcKBV9iYW5rQg8KDV9hY2NvdW50X3R5cGVCEAoOX2ZyaWVuZGx5X25hbWVCDgoMX2FuY2hvcl9kYXRlQhEKD19hbmNob3JfYmFsYW5jZUIQCg5fbWFpbl9jdXJyZW5jeUIICgZfY29sb3JCEwoRX3N0YXRlbWVudF9kcml2ZW5CEwoRX3N0YXRlbWVudHNfc3RhcnRCDAoKX2Nsb3NlZF9hdEoECA4QD1IVc3RhdGVtZW50X3JlbGVhc2VfZGF5IhcKFVVwZGF0ZUFjY291bnRSZXNwb25zZSJGChREZWxldGVBY2NvdW50UmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARITCgJpZBgCIAEoA0IHukgEIgIgACIuChVEZWxldGVBY2NvdW50UmVzcG9uc2USFQoNYWZmZWN0ZWRfcm93cxgBIAEoAyJoChZBZGRBY2NvdW50QWxpYXNSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBEhsKCmFjY291bnRfaWQYAiABKANCB7pIBCICIAASFgoFYWxpYXMYAyABKAlCB7pIBHICEAEiGQoXQWRkQWNjb3VudEFsaWFzUmVzcG9uc2UiawoZUmVtb3ZlQWNjb3VudEFsaWFzUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIbCgphY2NvdW50X2lkGAIgASgDQge6SAQiAiAAEhYKBWFsaWFzGAMgASgJQge6SARyAhABIhwKGlJlbW92ZUFjY291bnRBbGlhc1Jlc3BvbnNlImMKGFNldEFjY291bnRBbGlhc2VzUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIbCgphY2NvdW50X2lkGAIgASgDQge6SAQiAiAAEg8KB2FsaWFzZXMYAyADKAkiGwoZU2V0QWNjb3VudEFsaWFzZXNSZXNwb25zZSJOChlGaW5kQWNjb3VudEJ5QWxpYXNSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBEhYKBWFsaWFzGAIgASgJQge6SARyAhABIkEKGkZpbmRBY2NvdW50QnlBbGlhc1Jlc3BvbnNlEiMKB2FjY291bnQYASABKAsyEi5uYWdvbWkudjEuQWNjb3VudCJ9ChRNZXJnZUFjY291bnRzUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIjChJwcmltYXJ5X2FjY291bnRfaWQYAiABKANCB7pIBCICIAASJQoUc2Vjb25kYXJ5X2FjY291bnRfaWQYAyABKANCB7pIBCICIAAiWAoVTWVyZ2VBY2NvdW50c1Jlc3BvbnNlEiMKB2FjY291bnQYASABKAsyEi5uYWdvbWkudjEuQWNjb3VudBIaChJ0cmFuc2FjdGlvbnNfbW92ZWQYAiABKAMiNQoYTGlzdEFjY291bnRHcm91cHNSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBIkQKGUxpc3RBY2NvdW50R3JvdXBzUmVzcG9uc2USJwoGZ3JvdXBzGAEgAygLMhcubmFnb21pLnYxLkFjY291bnRHcm91cCKqAQoZQ3JlYXRlQWNjb3VudEdyb3VwUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARIXCgRuYW1lGAIgASgJQgm6SAZyBBABGGQSLAoFY29sb3IYAyABKAlCGLpIFXITMhFeI1swLTlhLWZBLUZdezZ9JEgAiAEBEiEKC2FjY291bnRfaWRzGAQgAygDQgy6SAmSAQYiBCICIABCCAoGX2NvbG9yIkQKGkNyZWF0ZUFjY291bnRHcm91cFJlc3BvbnNlEiYKBWdyb3VwGAEgASgLMhcubmFnb21pLnYxLkFjY291bnRHcm91cCKqAQoZVXBkYXRlQWNjb3VudEdyb3VwUmVxdWVzdBIZCgd1c2VyX2lkGAEgASgJQgi6SAVyA7ABARITCgJpZBgCIAEoA0IHukgEIgIgABIcCgRuYW1lGAMgASgJQgm6SAZyBBABGGRIAIgBARIsCgVjb2xvchgEIAEoCUIYukgVchMyEV4jWzAtOWEtZkEtRl17Nn0kSAGIAQFCBwoFX25hbWVCCAoGX2NvbG9yIhwKGlVwZGF0ZUFjY291bnRHcm91cFJlc3BvbnNlIksKGURlbGV0ZUFjY291bnRHcm91cFJlcXVlc3QSGQoHdXNlcl9pZBgBIAEoCUIIukgFcgOwAQESEwoCaWQYAiABKANCB7pIBCICIAAiHAoaRGVsZXRlQWNjb3VudEdyb3VwUmVzcG9uc2UihgEKF1NldEFjY291bnRzR3JvdXBSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBEiMKC2FjY291bnRfaWRzGAIgAygDQg66SAuSAQgIASIEIgIgABIeCghncm91cF9pZBgDIAEoA0IHukgEIgIgAEgAiAEBQgsKCV9ncm91cF9pZCIaChhTZXRBY2NvdW50c0dyb3VwUmVzcG9uc2Uy4goKDkFjY291bnRTZXJ2aWNlEk8KDExpc3RBY2NvdW50cxIeLm5hZ29taS52MS5MaXN0QWNjb3VudHNSZXF1ZXN0Gh8ubmFnb21pLnYxLkxpc3RBY2NvdW50c1Jlc3BvbnNlEkkKCkdldEFjY291bnQSHC5uYWdvbWkudjEuR2V0QWNjb3VudFJlcXVlc3QaHS5uYWdvbWkudjEuR2V0QWNjb3VudFJlc3BvbnNlElIKDUNyZWF0ZUFjY291bnQSHy5uYWdvbWkudjEuQ3JlYXRlQWNjb3VudFJlcXVlc3QaIC5uYWdvbWkudjEuQ3JlYXRlQWNjb3VudFJlc3BvbnNlElIKDVVwZGF0ZUFjY291bnQSHy5uYWdvbWkudjEuVXBkYXRlQWNjb3VudFJlcXVlc3QaIC5uYWdvbWkudjEuVXBkYXRlQWNjb3VudFJlc3BvbnNlElIKDURlbGV0ZUFjY291bnQSHy5uYWdvbWkudjEuRGVsZXRlQWNjb3VudFJlcXVlc3QaIC5uYWdvbWkudjEuRGVsZXRlQWNjb3VudFJlc3BvbnNlElgKD0FkZEFjY291bnRBbGlhcxIhLm5hZ29taS52MS5BZGRBY2NvdW50QWxpYXNSZXF1ZXN0GiIubmFnb21pLnYxLkFkZEFjY291bnRBbGlhc1Jlc3BvbnNlEmEKElJlbW92ZUFjY291bnRBbGlhcxIkLm5hZ29taS52MS5SZW1vdmVBY2NvdW50QWxpYXNSZXF1ZXN0GiUubmFnb21pLnYxLlJlbW92ZUFjY291bnRBbGlhc1Jlc3BvbnNlEl4KEVNldEFjY291bnRBbGlhc2VzEiMubmFnb21pLnYxLlNldEFjY291bnRBbGlhc2VzUmVxdWVzdBokLm5hZ29taS52MS5TZXRBY2NvdW50QWxpYXNlc1Jlc3BvbnNlEmEKEkZpbmRBY2NvdW50QnlBbGlhcxIkLm5hZ29taS52MS5GaW5kQWNjb3VudEJ5QWxpYXNSZXF1ZXN0GiUubmFnb21pLnYxLkZpbmRBY2NvdW50QnlBbGlhc1Jlc3BvbnNlElIKDU1lcmdlQWNjb3VudHMSHy5uYWdvbWkudjEuTWVyZ2VBY2NvdW50c1JlcXVlc3QaIC5uYWdvbWkudjEuTWVyZ2VBY2NvdW50c1Jlc3BvbnNlEl4KEUxpc3RBY2NvdW50R3JvdXBzEiMubmFnb21pLnYxLkxpc3RBY2NvdW50R3JvdXBzUmVxdWVzdBokLm5hZ29taS52MS5MaXN0QWNjb3VudEdyb3Vwc1Jlc3BvbnNlEmEKEkNyZWF0ZUFjY291bnRHcm91cBIkLm5hZ29taS52MS5DcmVhdGVBY2NvdW50R3JvdXBSZXF1ZXN0GiUubmFnb21pLnYxLkNyZWF0ZUFjY291bnRHcm91cFJlc3BvbnNlEmEKElVwZGF0ZUFjY291bnRHcm91cBIkLm5hZ29taS52MS5VcGRhdGVBY2NvdW50R3JvdXBSZXF1ZXN0GiUubmFnb21pLnYxLlVwZGF0ZUFjY291bnRHcm91cFJlc3BvbnNlEmEKEkRlbGV0ZUFjY291bnRHcm91cBIkLm5hZ29taS52MS5EZWxldGVBY2NvdW50R3JvdXBSZXF1ZXN0GiUubmFnb21pLnYxLkRlbGV0ZUFjY291bnRHcm91cFJlc3BvbnNlElsKEFNldEFjY291bnRzR3JvdXASIi5uYWdvbWkudjEuU2V0QWNjb3VudHNHcm91cFJlcXVlc3QaIy5uYWdvbWkudjEuU2V0QWNjb3VudHNHcm91cFJlc3BvbnNlYgZwcm90bzM", [file_nagomi_v1_account, file_google_type_money, file_nagomi_v1_enums, file_buf_validate_validate, file_google_protobuf_field_mask, file_google_protobuf_timestamp, file_google_type_date]);
 
 /**
  * @generated from message nagomi.v1.ListAccountsRequest
@@ -517,6 +517,209 @@ export const MergeAccountsResponseSchema: GenMessage<MergeAccountsResponse> = /*
   messageDesc(file_nagomi_v1_account_services, 19);
 
 /**
+ * @generated from message nagomi.v1.ListAccountGroupsRequest
+ */
+export type ListAccountGroupsRequest = Message<"nagomi.v1.ListAccountGroupsRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message nagomi.v1.ListAccountGroupsRequest.
+ * Use `create(ListAccountGroupsRequestSchema)` to create a new message.
+ */
+export const ListAccountGroupsRequestSchema: GenMessage<ListAccountGroupsRequest> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 20);
+
+/**
+ * @generated from message nagomi.v1.ListAccountGroupsResponse
+ */
+export type ListAccountGroupsResponse = Message<"nagomi.v1.ListAccountGroupsResponse"> & {
+  /**
+   * @generated from field: repeated nagomi.v1.AccountGroup groups = 1;
+   */
+  groups: AccountGroup[];
+};
+
+/**
+ * Describes the message nagomi.v1.ListAccountGroupsResponse.
+ * Use `create(ListAccountGroupsResponseSchema)` to create a new message.
+ */
+export const ListAccountGroupsResponseSchema: GenMessage<ListAccountGroupsResponse> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 21);
+
+/**
+ * @generated from message nagomi.v1.CreateAccountGroupRequest
+ */
+export type CreateAccountGroupRequest = Message<"nagomi.v1.CreateAccountGroupRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: optional string color = 3;
+   */
+  color?: string;
+
+  /**
+   * @generated from field: repeated int64 account_ids = 4;
+   */
+  accountIds: bigint[];
+};
+
+/**
+ * Describes the message nagomi.v1.CreateAccountGroupRequest.
+ * Use `create(CreateAccountGroupRequestSchema)` to create a new message.
+ */
+export const CreateAccountGroupRequestSchema: GenMessage<CreateAccountGroupRequest> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 22);
+
+/**
+ * @generated from message nagomi.v1.CreateAccountGroupResponse
+ */
+export type CreateAccountGroupResponse = Message<"nagomi.v1.CreateAccountGroupResponse"> & {
+  /**
+   * @generated from field: nagomi.v1.AccountGroup group = 1;
+   */
+  group?: AccountGroup;
+};
+
+/**
+ * Describes the message nagomi.v1.CreateAccountGroupResponse.
+ * Use `create(CreateAccountGroupResponseSchema)` to create a new message.
+ */
+export const CreateAccountGroupResponseSchema: GenMessage<CreateAccountGroupResponse> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 23);
+
+/**
+ * @generated from message nagomi.v1.UpdateAccountGroupRequest
+ */
+export type UpdateAccountGroupRequest = Message<"nagomi.v1.UpdateAccountGroupRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: int64 id = 2;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: optional string name = 3;
+   */
+  name?: string;
+
+  /**
+   * @generated from field: optional string color = 4;
+   */
+  color?: string;
+};
+
+/**
+ * Describes the message nagomi.v1.UpdateAccountGroupRequest.
+ * Use `create(UpdateAccountGroupRequestSchema)` to create a new message.
+ */
+export const UpdateAccountGroupRequestSchema: GenMessage<UpdateAccountGroupRequest> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 24);
+
+/**
+ * @generated from message nagomi.v1.UpdateAccountGroupResponse
+ */
+export type UpdateAccountGroupResponse = Message<"nagomi.v1.UpdateAccountGroupResponse"> & {
+};
+
+/**
+ * Describes the message nagomi.v1.UpdateAccountGroupResponse.
+ * Use `create(UpdateAccountGroupResponseSchema)` to create a new message.
+ */
+export const UpdateAccountGroupResponseSchema: GenMessage<UpdateAccountGroupResponse> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 25);
+
+/**
+ * @generated from message nagomi.v1.DeleteAccountGroupRequest
+ */
+export type DeleteAccountGroupRequest = Message<"nagomi.v1.DeleteAccountGroupRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: int64 id = 2;
+   */
+  id: bigint;
+};
+
+/**
+ * Describes the message nagomi.v1.DeleteAccountGroupRequest.
+ * Use `create(DeleteAccountGroupRequestSchema)` to create a new message.
+ */
+export const DeleteAccountGroupRequestSchema: GenMessage<DeleteAccountGroupRequest> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 26);
+
+/**
+ * @generated from message nagomi.v1.DeleteAccountGroupResponse
+ */
+export type DeleteAccountGroupResponse = Message<"nagomi.v1.DeleteAccountGroupResponse"> & {
+};
+
+/**
+ * Describes the message nagomi.v1.DeleteAccountGroupResponse.
+ * Use `create(DeleteAccountGroupResponseSchema)` to create a new message.
+ */
+export const DeleteAccountGroupResponseSchema: GenMessage<DeleteAccountGroupResponse> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 27);
+
+/**
+ * @generated from message nagomi.v1.SetAccountsGroupRequest
+ */
+export type SetAccountsGroupRequest = Message<"nagomi.v1.SetAccountsGroupRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: repeated int64 account_ids = 2;
+   */
+  accountIds: bigint[];
+
+  /**
+   * @generated from field: optional int64 group_id = 3;
+   */
+  groupId?: bigint;
+};
+
+/**
+ * Describes the message nagomi.v1.SetAccountsGroupRequest.
+ * Use `create(SetAccountsGroupRequestSchema)` to create a new message.
+ */
+export const SetAccountsGroupRequestSchema: GenMessage<SetAccountsGroupRequest> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 28);
+
+/**
+ * @generated from message nagomi.v1.SetAccountsGroupResponse
+ */
+export type SetAccountsGroupResponse = Message<"nagomi.v1.SetAccountsGroupResponse"> & {
+};
+
+/**
+ * Describes the message nagomi.v1.SetAccountsGroupResponse.
+ * Use `create(SetAccountsGroupResponseSchema)` to create a new message.
+ */
+export const SetAccountsGroupResponseSchema: GenMessage<SetAccountsGroupResponse> = /*@__PURE__*/
+  messageDesc(file_nagomi_v1_account_services, 29);
+
+/**
  * @generated from service nagomi.v1.AccountService
  */
 export const AccountService: GenService<{
@@ -599,6 +802,53 @@ export const AccountService: GenService<{
     methodKind: "unary";
     input: typeof MergeAccountsRequestSchema;
     output: typeof MergeAccountsResponseSchema;
+  },
+  /**
+   * @generated from rpc nagomi.v1.AccountService.ListAccountGroups
+   */
+  listAccountGroups: {
+    methodKind: "unary";
+    input: typeof ListAccountGroupsRequestSchema;
+    output: typeof ListAccountGroupsResponseSchema;
+  },
+  /**
+   * creates the group and moves the given accounts into it
+   *
+   * @generated from rpc nagomi.v1.AccountService.CreateAccountGroup
+   */
+  createAccountGroup: {
+    methodKind: "unary";
+    input: typeof CreateAccountGroupRequestSchema;
+    output: typeof CreateAccountGroupResponseSchema;
+  },
+  /**
+   * @generated from rpc nagomi.v1.AccountService.UpdateAccountGroup
+   */
+  updateAccountGroup: {
+    methodKind: "unary";
+    input: typeof UpdateAccountGroupRequestSchema;
+    output: typeof UpdateAccountGroupResponseSchema;
+  },
+  /**
+   * the accounts stay, ungrouped
+   *
+   * @generated from rpc nagomi.v1.AccountService.DeleteAccountGroup
+   */
+  deleteAccountGroup: {
+    methodKind: "unary";
+    input: typeof DeleteAccountGroupRequestSchema;
+    output: typeof DeleteAccountGroupResponseSchema;
+  },
+  /**
+   * moves accounts into a group, or out of any when group_id is unset. a group
+   * left without accounts is deleted
+   *
+   * @generated from rpc nagomi.v1.AccountService.SetAccountsGroup
+   */
+  setAccountsGroup: {
+    methodKind: "unary";
+    input: typeof SetAccountsGroupRequestSchema;
+    output: typeof SetAccountsGroupResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_nagomi_v1_account_services, 0);

@@ -2,7 +2,11 @@ import { create } from "@bufbuild/protobuf";
 import { type Timestamp, TimestampSchema } from "@bufbuild/protobuf/wkt";
 import { DateSchema, type Date as ProtoDate } from "@/gen/google/type/date_pb";
 import { type Money, MoneySchema } from "@/gen/google/type/money_pb";
-import { type Account, AccountSchema } from "@/gen/nagomi/v1/account_pb";
+import {
+	type Account,
+	type AccountGroup,
+	AccountSchema,
+} from "@/gen/nagomi/v1/account_pb";
 import { type Category, CategorySchema } from "@/gen/nagomi/v1/category_pb";
 import {
 	type Connection,
@@ -84,6 +88,7 @@ export const nextId = () => idCounter++;
 
 export const db = {
 	accounts: [] as Account[],
+	accountGroups: [] as AccountGroup[],
 	categories: [] as Category[],
 	transactions: [] as Transaction[],
 	rules: [] as Rule[],

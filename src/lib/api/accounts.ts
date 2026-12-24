@@ -2,13 +2,18 @@ import { create } from "@bufbuild/protobuf";
 import type { Date as ProtoDate } from "@/gen/google/type/date_pb";
 import {
 	AddAccountAliasRequestSchema,
+	CreateAccountGroupRequestSchema,
 	CreateAccountRequestSchema,
+	DeleteAccountGroupRequestSchema,
 	DeleteAccountRequestSchema,
 	FindAccountByAliasRequestSchema,
+	ListAccountGroupsRequestSchema,
 	ListAccountsRequestSchema,
 	MergeAccountsRequestSchema,
 	RemoveAccountAliasRequestSchema,
 	SetAccountAliasesRequestSchema,
+	SetAccountsGroupRequestSchema,
+	UpdateAccountGroupRequestSchema,
 	UpdateAccountRequestSchema,
 } from "@/gen/nagomi/v1/account_services_pb";
 import type { AccountType } from "@/gen/nagomi/v1/enums_pb";
@@ -183,5 +188,44 @@ export const accountsApi = {
 			anchorDate: { seconds: BigInt(Math.floor(Date.now() / 1000)) },
 		});
 		await accountClient.updateAccount(request);
+	},
+
+	async listGroups(userId: string) {
+		const response = await accountClient.listAccountGroups(
+			create(ListAccountGroupsRequestSchema, { userId }),
+		);
+		return response.groups;
+	},
+
+	async createGroup(
+		userId: string,
+		data: { name: string; color?: string; accountIds: bigint[] },
+	) {
+		const response = await accountClient.createAccountGroup(
+			create(CreateAccountGroupRequestSchema, { userId, ...data }),
+		);
+		return response.group;
+	},
+
+	async updateGroup(
+		userId: string,
+		data: { id: bigint; name?: string; color?: string },
+	) {
+		await accountClient.updateAccountGroup(
+			create(UpdateAccountGroupRequestSchema, { userId, ...data }),
+		);
+	},
+
+	async deleteGroup(userId: string, id: bigint) {
+		await accountClient.deleteAccountGroup(
+			create(DeleteAccountGroupRequestSchema, { userId, id }),
+		);
+	},
+
+	// no groupId takes the accounts out of their group
+	async setGroup(userId: string, accountIds: bigint[], groupId?: bigint) {
+		await accountClient.setAccountsGroup(
+			create(SetAccountsGroupRequestSchema, { userId, accountIds, groupId }),
+		);
 	},
 };

@@ -7,17 +7,26 @@ import {
 } from "@bufbuild/protobuf";
 import { type Client, Code, ConnectError } from "@connectrpc/connect";
 import { DateSchema, type Date as ProtoDate } from "@/gen/google/type/date_pb";
-import { type Account, AccountSchema } from "@/gen/nagomi/v1/account_pb";
+import {
+	type Account,
+	AccountGroupSchema,
+	AccountSchema,
+} from "@/gen/nagomi/v1/account_pb";
 import {
 	AccountService,
 	AddAccountAliasResponseSchema,
+	CreateAccountGroupResponseSchema,
 	CreateAccountResponseSchema,
+	DeleteAccountGroupResponseSchema,
 	DeleteAccountResponseSchema,
 	FindAccountByAliasResponseSchema,
+	ListAccountGroupsResponseSchema,
 	ListAccountsResponseSchema,
 	MergeAccountsResponseSchema,
 	RemoveAccountAliasResponseSchema,
 	SetAccountAliasesResponseSchema,
+	SetAccountsGroupResponseSchema,
+	UpdateAccountGroupResponseSchema,
 	UpdateAccountResponseSchema,
 } from "@/gen/nagomi/v1/account_services_pb";
 import { CategorySchema } from "@/gen/nagomi/v1/category_pb";
@@ -292,7 +301,64 @@ function removeTransactions(ids: bigint[]) {
 	return touched.size;
 }
 
+// like core: names are trimmed and unique per user
+function groupName(raw: string, id?: bigint) {
+	const name = raw.trim();
+	if (!name)
+		throw new ConnectError("group name is required", Code.InvalidArgument);
+	if (db.accountGroups.some((g) => g.name === name && g.id !== id))
+		throw new ConnectError(
+			"a group with that name already exists",
+			Code.AlreadyExists,
+		);
+	return name;
+}
+
+// like core: a group left without accounts goes away
+function moveToGroup(accountIds: bigint[], groupId?: bigint) {
+	for (const a of db.accounts)
+		if (accountIds.includes(a.id)) a.groupId = groupId;
+	db.accountGroups = db.accountGroups.filter((g) =>
+		db.accounts.some((a) => a.groupId === g.id),
+	);
+}
+
 export const accountClient = fake(AccountService, {
+	async listAccountGroups() {
+		return create(ListAccountGroupsResponseSchema, {
+			groups: db.accountGroups,
+		});
+	},
+	async createAccountGroup(req) {
+		const group = create(AccountGroupSchema, {
+			id: nextId(),
+			name: groupName(req.name),
+			color: req.color ?? "#3b82f6",
+			createdAt: now(),
+			updatedAt: now(),
+		});
+		db.accountGroups.push(group);
+		if (req.accountIds.length) moveToGroup(req.accountIds, group.id);
+		return create(CreateAccountGroupResponseSchema, { group });
+	},
+	async updateAccountGroup(req) {
+		const g = db.accountGroups.find((x) => x.id === req.id);
+		if (!g) throw new ConnectError("group not found", Code.NotFound);
+		if (req.name !== undefined) g.name = groupName(req.name, g.id);
+		if (req.color !== undefined) g.color = req.color;
+		g.updatedAt = now();
+		return create(UpdateAccountGroupResponseSchema, {});
+	},
+	async deleteAccountGroup(req) {
+		for (const a of db.accounts)
+			if (a.groupId === req.id) a.groupId = undefined;
+		db.accountGroups = db.accountGroups.filter((g) => g.id !== req.id);
+		return create(DeleteAccountGroupResponseSchema, {});
+	},
+	async setAccountsGroup(req) {
+		moveToGroup(req.accountIds, req.groupId);
+		return create(SetAccountsGroupResponseSchema, {});
+	},
 	async listAccounts() {
 		return create(ListAccountsResponseSchema, { accounts: db.accounts });
 	},

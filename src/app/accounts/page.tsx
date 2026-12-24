@@ -22,21 +22,32 @@ import { EmptyState, ListGroup } from "@/components/ui/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Account } from "@/gen/nagomi/v1/account_pb";
 import {
+	useAccountGroups,
 	useAccounts,
 	useCreateAccount,
 	useDeleteAccount,
+	useDeleteAccountGroup,
 	useMergeAccounts,
+	useSetAccountsGroup,
 	useSetAnchorBalance,
 	useUpdateAccount,
 } from "@/hooks/useAccounts";
+import { useReportingRates } from "@/hooks/useCurrencies";
 import { useMultiSelect } from "@/hooks/useMultiSelect";
 import { useUserId } from "@/hooks/useSession";
+import { reportingTotal } from "@/lib/reporting";
 import { cn } from "@/lib/utils";
-import { ACCOUNT_TYPES } from "@/lib/utils/account";
+import {
+	ACCOUNT_TYPES,
+	type AccountEntry,
+	foldGroups,
+} from "@/lib/utils/account";
 import {
 	AccountDialog,
 	type AccountFormData,
 } from "./components/AccountDialog";
+import { AccountGroupDialog } from "./components/AccountGroupDialog";
+import { AccountGroupRow } from "./components/AccountGroupRow";
 import { AccountRow } from "./components/AccountRow";
 import { ImportCsvDialog } from "./components/ImportCsvDialog";
 import { ImportPickerDialog } from "./components/ImportPickerDialog";
@@ -58,6 +69,16 @@ export default function AccountsPage() {
 	const { deleteAccountAsync, isPending: deleting } = useDeleteAccount();
 	const { setAnchorBalanceAsync } = useSetAnchorBalance();
 	const { mergeAccountsAsync } = useMergeAccounts();
+	const { groups: accountGroups } = useAccountGroups();
+	const deleteGroup = useDeleteAccountGroup();
+	const moveToGroup = useSetAccountsGroup();
+	const rates = useReportingRates(accounts.map((a) => a.mainCurrency));
+	const [groupingOpen, setGroupingOpen] = useState(false);
+	const [editingGroup, setEditingGroup] = useState<
+		(typeof accountGroups)[number] | null
+	>(null);
+	// groups start collapsed; the set holds the ones opened
+	const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
 
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	// ?account=<id> opens that account, e.g. from an overview alert. read after
@@ -138,14 +159,19 @@ export default function AccountsPage() {
 		}
 	};
 
+	// selection follows the display order so shift-click ranges match
+	const ordered = ACCOUNT_TYPES.flatMap(([type]) =>
+		accounts.filter((a) => a.type === type),
+	);
+	// an account group sits in the section of its first member
+	const entries = foldGroups(ordered, accountGroups);
+	const entryType = (e: AccountEntry) =>
+		e.kind === "account" ? e.account.type : e.accounts[0].type;
 	const groups = ACCOUNT_TYPES.map(([type, , plural]) => ({
 		type,
 		title: plural,
-		accounts: accounts.filter((a) => a.type === type),
-	})).filter((g) => g.accounts.length);
-
-	// selection follows the grouped display order so shift-click ranges match
-	const ordered = groups.flatMap((g) => g.accounts);
+		entries: entries.filter((e) => entryType(e) === type),
+	})).filter((g) => g.entries.length);
 	const { isSelected, toggleSelection, clearSelection, getSelectedItems } =
 		useMultiSelect({ items: ordered, getId: (a) => a.id });
 	const selected = getSelectedItems();
@@ -236,6 +262,31 @@ export default function AccountsPage() {
 									<Button
 										variant="outline"
 										size="sm"
+										onClick={() => setGroupingOpen(true)}
+									>
+										Group
+									</Button>
+									{selected.some((a) => a.groupId !== undefined) && (
+										<Button
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												moveToGroup.mutate(
+													{
+														accountIds: selected
+															.filter((a) => a.groupId !== undefined)
+															.map((a) => a.id),
+													},
+													{ onSuccess: clearSelection },
+												)
+											}
+										>
+											Ungroup
+										</Button>
+									)}
+									<Button
+										variant="outline"
+										size="sm"
 										onClick={() => setBulkConfirm(true)}
 									>
 										Delete
@@ -248,48 +299,82 @@ export default function AccountsPage() {
 						)}
 						{groups.map((g) => (
 							<ListGroup key={g.type} title={g.title}>
-								{g.accounts.map((account) => (
-									<AccountRow
-										key={account.id.toString()}
-										account={account}
-										expanded={expandedId === account.id.toString()}
-										selected={isSelected(account.id)}
-										onSelect={(e) =>
-											toggleSelection(
-												account.id,
-												ordered.findIndex((a) => a.id === account.id),
-												e,
-											)
-										}
-										onToggle={() =>
-											setExpandedId((cur) =>
-												cur === account.id.toString()
-													? null
-													: account.id.toString(),
-											)
-										}
-										onEdit={() => setEditing(account)}
-										onMerge={
-											accounts.length > 1
-												? () => setMerging(account)
-												: undefined
-										}
-										onDelete={() => setDeletingAccount(account)}
-										onSetAnchor={async (amount) => {
-											if (!userId) return;
-											await setAnchorBalanceAsync({
-												userId,
-												id: account.id,
-												balance: {
-													units: Math.trunc(amount).toString(),
-													nanos: Math.round(
-														(amount - Math.trunc(amount)) * 1e9,
-													),
-												},
-											});
-										}}
-									/>
-								))}
+								{g.entries.map((entry) => {
+									const renderAccount = (account: Account) => (
+										<AccountRow
+											key={account.id.toString()}
+											account={account}
+											expanded={expandedId === account.id.toString()}
+											selected={isSelected(account.id)}
+											onSelect={(e) =>
+												toggleSelection(
+													account.id,
+													ordered.findIndex((a) => a.id === account.id),
+													e,
+												)
+											}
+											onToggle={() =>
+												setExpandedId((cur) =>
+													cur === account.id.toString()
+														? null
+														: account.id.toString(),
+												)
+											}
+											onEdit={() => setEditing(account)}
+											onMerge={
+												accounts.length > 1
+													? () => setMerging(account)
+													: undefined
+											}
+											onRemoveFromGroup={
+												account.groupId !== undefined
+													? () =>
+															moveToGroup.mutate({ accountIds: [account.id] })
+													: undefined
+											}
+											onDelete={() => setDeletingAccount(account)}
+											onSetAnchor={async (amount) => {
+												if (!userId) return;
+												await setAnchorBalanceAsync({
+													userId,
+													id: account.id,
+													balance: {
+														units: Math.trunc(amount).toString(),
+														nanos: Math.round(
+															(amount - Math.trunc(amount)) * 1e9,
+														),
+													},
+												});
+											}}
+										/>
+									);
+									if (entry.kind === "account")
+										return renderAccount(entry.account);
+									const key = entry.group.id.toString();
+									return (
+										<AccountGroupRow
+											key={`group-${key}`}
+											group={entry.group}
+											accounts={entry.accounts}
+											total={reportingTotal(
+												entry.accounts.map((a) => a.balance),
+												rates,
+											)}
+											expanded={openGroups.has(key)}
+											onToggle={() =>
+												setOpenGroups((cur) => {
+													const next = new Set(cur);
+													if (!next.delete(key)) next.add(key);
+													return next;
+												})
+											}
+											onEdit={() => setEditingGroup(entry.group)}
+											onUngroup={() => deleteGroup.mutate(entry.group.id)}
+										>
+											{entry.accounts.map(renderAccount)}
+										</AccountGroupRow>
+									);
+								})}
 							</ListGroup>
 						))}
 					</div>
@@ -305,6 +390,20 @@ export default function AccountsPage() {
 					}}
 					account={editing}
 					onSave={save}
+				/>
+
+				<AccountGroupDialog
+					open={groupingOpen || !!editingGroup}
+					onOpenChange={(o) => {
+						if (!o) {
+							setGroupingOpen(false);
+							setEditingGroup(null);
+						}
+					}}
+					accounts={editingGroup ? [] : selected}
+					group={editingGroup}
+					groups={accountGroups}
+					onDone={clearSelection}
 				/>
 
 				<ImportPickerDialog
