@@ -2,17 +2,11 @@
 
 import { format } from "date-fns";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/ui/forms";
 import type { Overview } from "@/hooks/useOverview";
-import { useSetTargets } from "@/hooks/usePlan";
-import { canHaveTarget, foldSmall, type Slice } from "@/lib/overview";
+import { foldSmall, type Slice } from "@/lib/overview";
 import { cn } from "@/lib/utils";
-import { dollars } from "./money";
+import { PlanEditor } from "./plan-editor";
 import { isOver, Ring, sliceNote } from "./ring";
-
-export const field =
-	"rounded-[8px] bg-muted px-2 py-1 tabular-nums text-foreground outline-offset-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none";
 
 function Switch<T extends string>({
 	options,
@@ -106,7 +100,7 @@ export function Plan({
 			</div>
 			<div className="mt-3 min-h-0 flex-1 fit:mt-0">
 				{editing ? (
-					<TargetEditor data={data} onDone={() => setView("ring")} />
+					<PlanEditor data={data} onDone={() => setView("ring")} />
 				) : !slices.length ? (
 					<p className="pt-3 text-muted-foreground">
 						{all
@@ -190,131 +184,5 @@ function List({
 				})}
 			</div>
 		</div>
-	);
-}
-
-// every category that can have a target, the ones money goes to first
-function TargetEditor({
-	data,
-	onDone,
-}: {
-	data: Overview;
-	onDone: () => void;
-}) {
-	const setTargets = useSetTargets(data.month);
-	const before = new Map(
-		data.plan.map((s) => [s.key, String(Math.round(s.target ?? 0))]),
-	);
-	const [values, setValues] = useState(before);
-	const usual = (key: string) => Math.round(data.usual.get(key) ?? 0);
-	// what was there on opening decides the order, so rows stay put while typing
-	const [rows] = useState(() =>
-		data.categories
-			.filter(canHaveTarget)
-			.map((c) => ({ key: String(c.id), id: c.id, slug: c.slug }))
-			.sort(
-				(a, b) =>
-					Number(before.has(b.key)) - Number(before.has(a.key)) ||
-					usual(b.key) - usual(a.key) ||
-					a.slug.localeCompare(b.slug),
-			),
-	);
-	const total = [...values.values()].reduce((n, v) => n + (Number(v) || 0), 0);
-	const changes = rows.flatMap((r) => {
-		const now = values.get(r.key)?.trim() ?? "";
-		if (now === (before.get(r.key) ?? "")) return [];
-		return { categoryId: r.id, amount: now === "" ? null : Number(now) };
-	});
-	const valid = changes.every((c) => c.amount === null || c.amount >= 0);
-
-	if (!rows.length)
-		return (
-			<p className="pt-3 text-muted-foreground">
-				Create a few categories first, then give them targets here.
-			</p>
-		);
-	return (
-		<form
-			className="flex flex-col fit:h-full"
-			onSubmit={(e) => {
-				e.preventDefault();
-				if (!changes.length) return onDone();
-				setTargets.mutate(changes, { onSuccess: onDone });
-			}}
-		>
-			<p className="pt-1 pb-2 text-[14px] text-muted-foreground">
-				What each should cost a month. Empty ones stay out of the plan.
-			</p>
-			<div className="overview-scroll max-h-[420px] min-h-0 flex-1 overflow-y-auto pr-3 fit:max-h-none">
-				{rows.map((r) => (
-					<label
-						key={r.key}
-						className="grid grid-cols-[minmax(0,1fr)_auto_84px] items-center gap-4 py-1"
-					>
-						<span className="truncate">{r.slug.split(".").join(" / ")}</span>
-						<span className="text-[14px] text-muted-foreground tabular-nums">
-							{usual(r.key) > 0 && `usually ${dollars(usual(r.key))}`}
-						</span>
-						<input
-							type="number"
-							inputMode="numeric"
-							min="0"
-							step="1"
-							aria-label={`${r.slug} target`}
-							value={values.get(r.key) ?? ""}
-							onChange={(e) => {
-								const next = new Map(values);
-								if (e.target.value === "") next.delete(r.key);
-								else next.set(r.key, e.target.value);
-								setValues(next);
-							}}
-							className={cn(field, "w-full text-right")}
-						/>
-					</label>
-				))}
-			</div>
-			<div className="flex flex-wrap items-center gap-2 pt-3">
-				<Button
-					type="submit"
-					className="rounded-[8px]"
-					disabled={setTargets.isPending || !valid}
-				>
-					{setTargets.isPending ? "Saving…" : "Save"}
-				</Button>
-				{before.size > 0 ? (
-					<Button
-						type="button"
-						variant="ghost"
-						className="rounded-[8px]"
-						onClick={onDone}
-					>
-						Cancel
-					</Button>
-				) : (
-					data.usual.size > 0 && (
-						<Button
-							type="button"
-							variant="ghost"
-							className="rounded-[8px]"
-							onClick={() =>
-								setValues(
-									new Map(
-										rows
-											.filter((r) => usual(r.key) > 0)
-											.map((r) => [r.key, String(usual(r.key))]),
-									),
-								)
-							}
-						>
-							Fill in the usual
-						</Button>
-					)
-				)}
-				<span className="ml-auto pr-3 text-[14px] text-muted-foreground tabular-nums">
-					{dollars(total)} a month
-				</span>
-			</div>
-			{setTargets.error && <FormError>{setTargets.error.message}</FormError>}
-		</form>
 	);
 }

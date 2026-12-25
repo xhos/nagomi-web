@@ -282,13 +282,17 @@ function addAccount(
 }
 
 const CATEGORIES: [string, string][] = [
+	["income", "#22c55e"],
 	["income.salary", "#22c55e"],
 	["income.other", "#86efac"],
+	["housing", "#f97316"],
 	["housing.rent", "#f97316"],
 	["housing.utilities", "#fb923c"],
+	["food", "#3b82f6"],
 	["food.groceries", "#3b82f6"],
 	["food.dining", "#60a5fa"],
 	["food.coffee", "#93c5fd"],
+	["transport", "#a855f7"],
 	["transport.transit", "#a855f7"],
 	["transport.rideshare", "#c084fc"],
 	["shopping", "#ec4899"],

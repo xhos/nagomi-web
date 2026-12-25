@@ -7,8 +7,8 @@ import type { Overview } from "@/hooks/useOverview";
 import { useMoveTarget, useSetTargets } from "@/hooks/usePlan";
 import type { Slice } from "@/lib/overview";
 import { cn } from "@/lib/utils";
+import { field } from "./field";
 import { dollars } from "./money";
-import { field } from "./plan";
 import { isOver, leftOf, sliceNote } from "./ring";
 
 const link =
