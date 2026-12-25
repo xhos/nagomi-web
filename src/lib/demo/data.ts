@@ -96,7 +96,21 @@ export const db = {
 	connections: [] as Connection[],
 	statements: [] as Statement[],
 	transfers: [] as DemoTransfer[],
+	targets: [] as DemoTarget[],
+	targetMoves: [] as DemoTargetMove[],
 };
+
+// core's category_targets and category_target_moves; months are "2026-12"
+export interface DemoTarget {
+	categoryId: bigint;
+	fromMonth: string;
+	cents: number | null;
+}
+export interface DemoTargetMove {
+	categoryId: bigint;
+	month: string;
+	cents: number;
+}
 
 // core's transfers table: two transactions that move money between own accounts
 export interface DemoTransfer {
@@ -286,6 +300,16 @@ const CATEGORIES: [string, string][] = [
 	["investing", "#0ea5e9"],
 ];
 
+const TARGETS: [string, number][] = [
+	["food.groceries", 480],
+	["shopping", 450],
+	["food.dining", 500],
+	["transport.transit", 70],
+	["subscriptions", 90],
+	["food.coffee", 90],
+	["travel", 150],
+];
+
 const PANTRY: [string, number, number][] = [
 	["Bananas", 1.2, 189],
 	["Oat milk", 2, 449],
@@ -328,6 +352,15 @@ function seed() {
 
 	for (const [slug, color] of CATEGORIES)
 		db.categories.push(create(CategorySchema, { id: nextId(), slug, color }));
+	for (const [slug, dollars] of TARGETS) {
+		const c = categoryBySlug(slug);
+		if (c)
+			db.targets.push({
+				categoryId: c.id,
+				fromMonth: "2000-01",
+				cents: dollars * 100,
+			});
+	}
 
 	const chequing = addAccount(
 		"TD Every Day Chequing",

@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* room to show the whole overview at once */
+@custom-variant fit {
+	@media (min-width: 1000px) and (min-height: 620px) {
+		@slot;
+	}
+}
 
 @theme inline {
   --radius-xs: 4px;
@@ -27,89 +33,85 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-bar: var(--bar);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --font-family-sans: var(--font-satoshi), sans-serif;
 }
 
-/* Color tokens. Neutrals are near-gray with a faint cool lean; off-white and charcoal rather than white and black. */
+/* Color tokens. The accent is a setting (lib/accent.ts): everything colored derives from --hue,
+   and neutrals never do, so no accent tints the page. */
 :root {
 	--radius: 4px;
 
-	--color-accent-primary: oklch(0.55 0.12 255);
-	--color-error-red: oklch(0.577 0.245 27.325);
-	--color-success-green: oklch(0.58 0.14 150);
+	--hue: 295;
+	--accent: oklch(var(--accent-l, 0.53) var(--accent-c, 0.22) var(--hue));
+	--accent-foreground: #fff;
+	/* a quiet accent: comparison lines, categories outside the plan */
+	--bar: oklch(0.81 0.085 var(--hue));
+	/* category colors on the overview fan out around the accent */
+	--cat-l: 0.6;
+	--cat-c: 0.19;
 
-	--background: oklch(0.972 0.004 260);
-	--foreground: oklch(0.24 0.004 260);
-	--card: oklch(0.995 0.004 260);
+	--background: #fff;
+	--foreground: #17171a;
+	--card: #fff;
 	--card-foreground: var(--foreground);
 	--popover: var(--card);
 	--popover-foreground: var(--foreground);
-	--primary: oklch(0.28 0.004 260);
-	--primary-foreground: oklch(0.98 0.004 260);
-	--secondary: oklch(0.93 0.004 260);
+	--primary: var(--foreground);
+	--primary-foreground: #fff;
+	--secondary: #eeeef2;
 	--secondary-foreground: var(--foreground);
-	--muted: oklch(0.935 0.004 260);
-	--muted-foreground: oklch(0.52 0.004 260);
+	--muted: #eeeef2;
+	--muted-foreground: #6b6b73;
 
-	--accent: var(--color-accent-primary);
-	--accent-foreground: oklch(0.98 0.004 260);
-	--destructive: var(--color-error-red);
-	--success: var(--color-success-green);
-	--success-foreground: oklch(0.98 0.004 260);
+	--destructive: oklch(0.577 0.245 27.325);
+	--success: var(--accent);
+	--success-foreground: var(--accent-foreground);
 
-	--border: oklch(0.885 0.004 260);
-	--input: var(--border);
-	--ring: var(--color-accent-primary);
-
-	--chart-1: var(--color-accent-primary);
-	--chart-2: oklch(0.6 0.118 184.704);
-	--chart-3: oklch(0.398 0.07 227.392);
-	--chart-4: oklch(0.828 0.189 84.429);
-	--chart-5: oklch(0.769 0.188 70.08);
-
+	--border: #e9e9ec;
+	--input: #dcdce1;
+	--ring: var(--accent);
 }
 
 .dark {
-	--color-accent-primary: oklch(0.72 0.11 255);
-	--color-success-green: oklch(0.72 0.14 150);
-	--color-error-red: oklch(0.68 0.19 25);
+	--accent: oklch(0.76 0.16 var(--hue));
+	--accent-foreground: oklch(0.18 0.04 var(--hue));
+	--bar: oklch(0.42 0.085 var(--hue));
+	--cat-l: 0.75;
+	--cat-c: 0.145;
 
-	--background: oklch(0.215 0.004 260);
-	--foreground: oklch(0.9 0.004 260);
-	--card: oklch(0.25 0.004 260);
-	--card-foreground: var(--foreground);
-	--popover: var(--card);
-	--popover-foreground: var(--foreground);
-	--primary: oklch(0.9 0.004 260);
-	--primary-foreground: oklch(0.22 0.004 260);
-	--secondary: oklch(0.29 0.004 260);
-	--secondary-foreground: var(--foreground);
-	--muted: oklch(0.28 0.004 260);
-	--muted-foreground: oklch(0.66 0.004 260);
+	--background: #111113;
+	--foreground: #f3f3f5;
+	--card: #18181b;
+	--primary-foreground: #111113;
+	--secondary: #27272c;
+	--muted: #27272c;
+	--muted-foreground: #a0a0a9;
 
-	--accent: var(--color-accent-primary);
-	--accent-foreground: oklch(0.16 0.006 260);
-	--destructive: var(--color-error-red);
-	--success: var(--color-success-green);
-	--success-foreground: oklch(0.98 0.004 260);
+	--destructive: oklch(0.68 0.19 25);
 
-	--border: oklch(0.32 0.004 260);
-	--input: var(--border);
-	--ring: var(--color-accent-primary);
+	--border: #2a2a2f;
+	--input: #38383f;
+}
 
-	--chart-1: var(--color-accent-primary);
-	--chart-2: oklch(0.696 0.17 162.48);
-	--chart-3: oklch(0.769 0.188 70.08);
-	--chart-4: oklch(0.627 0.265 303.9);
-	--chart-5: oklch(0.645 0.246 16.439);
-
+[data-accent="pink"] {
+	--hue: 350;
+}
+[data-accent="orange"] {
+	--hue: 48;
+	--accent-l: 0.6;
+	--accent-c: 0.19;
+}
+[data-accent="green"] {
+	--hue: 155;
+}
+[data-accent="teal"] {
+	--hue: 195;
+}
+[data-accent="blue"] {
+	--hue: 255;
 }
 
 @layer base {
@@ -207,6 +209,22 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	.overview-scroll {
+		scrollbar-width: thin;
+		scrollbar-color: var(--border) transparent;
+	}
+
+	/* the graph's line draws itself when it first shows or changes subject */
+	.overview-draw {
+		stroke-dasharray: 1;
+		animation: overview-draw 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.overview-draw {
+			animation: none;
+		}
+	}
+
 	.scrollbar-hide {
 		-ms-overflow-style: none;
 		scrollbar-width: none;
@@ -214,5 +232,14 @@
 
 	.scrollbar-hide::-webkit-scrollbar {
 		display: none;
+	}
+}
+
+@keyframes overview-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
 	}
 }

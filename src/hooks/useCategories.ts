@@ -21,6 +21,7 @@ function invalidateCategoryUsers(queryClient: QueryClient) {
 		"transactions",
 		"transaction-summary",
 		"rules",
+		"plan",
 	])
 		queryClient.invalidateQueries({ queryKey: [key] });
 }

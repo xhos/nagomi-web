@@ -35,7 +35,15 @@ export function TopNav() {
 	const name = user?.name || user?.email?.split("@")[0] || "account";
 
 	return (
-		<div className="mx-auto flex w-full max-w-[1200px] items-baseline gap-6 px-6 pt-5 text-sm">
+		<div
+			className={cn(
+				"mx-auto flex w-full items-baseline gap-6 pt-5 text-[15px]",
+				// lined up with the content below, and the overview is wider
+				pathname === "/"
+					? "max-w-[1760px] px-5 sm:px-10"
+					: "max-w-[1200px] px-6",
+			)}
+		>
 			<Link href="/" className="shrink-0 font-semibold text-foreground">
 				nagomi
 			</Link>

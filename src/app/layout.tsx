@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { satoshi } from "@/fonts/satoshi";
 import "./globals.css";
+import { AccentScript } from "@/components/accent-script";
 import ConditionalLayout from "@/components/ConditionalLayout";
 import { ThemeFavicon } from "@/components/theme-favicon";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -32,6 +33,7 @@ export default function RootLayout({
 			data-mail-domain={mailDomain()}
 		>
 			<body className={`${satoshi.variable} antialiased`}>
+				<AccentScript />
 				<QueryProvider>
 					<ThemeProvider
 						attribute="class"

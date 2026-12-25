@@ -21,6 +21,7 @@ import {
 import { useConnections } from "@/hooks/useConnections";
 import { useRecentEmails } from "@/hooks/useRecentEmails";
 import { useSession, useUserId } from "@/hooks/useSession";
+import { ACCENTS, setAccent, useAccent } from "@/lib/accent";
 import { authClient } from "@/lib/auth-client";
 import { mailDomain } from "@/lib/mail-domain";
 import { cn } from "@/lib/utils";
@@ -74,7 +75,10 @@ export default function SettingsPage() {
 						<ProfileSection />
 					</Section>
 
-					<Section title="appearance" description="Theme used on this device.">
+					<Section
+						title="appearance"
+						description="Theme and accent used on this device."
+					>
 						<AppearanceSection />
 					</Section>
 
@@ -190,19 +194,43 @@ function ProfileSection() {
 
 function AppearanceSection() {
 	const { theme, setTheme } = useTheme();
+	const accent = useAccent();
 	return (
-		<div className="flex items-center justify-between gap-4 text-sm">
-			<label htmlFor="theme">Theme</label>
-			<NativeSelect
-				id="theme"
-				className="w-40"
-				value={theme ?? "system"}
-				onChange={(e) => setTheme(e.target.value)}
-			>
-				<option value="light">Light</option>
-				<option value="dark">Dark</option>
-				<option value="system">System</option>
-			</NativeSelect>
+		<div className="space-y-4 text-sm">
+			<div className="flex items-center justify-between gap-4">
+				<label htmlFor="theme">Theme</label>
+				<NativeSelect
+					id="theme"
+					className="w-40"
+					value={theme ?? "system"}
+					onChange={(e) => setTheme(e.target.value)}
+				>
+					<option value="light">Light</option>
+					<option value="dark">Dark</option>
+					<option value="system">System</option>
+				</NativeSelect>
+			</div>
+			<fieldset className="flex items-center justify-between gap-4">
+				<legend className="float-left">Accent</legend>
+				<div className="flex gap-3">
+					{ACCENTS.map(([name, hue]) => (
+						<label key={name} title={name} className="cursor-pointer">
+							<input
+								type="radio"
+								name="accent"
+								aria-label={name}
+								checked={accent === name}
+								onChange={() => setAccent(name)}
+								className="peer sr-only"
+							/>
+							<span
+								className="block size-5 rounded-full outline-offset-2 outline-foreground peer-checked:outline-2 peer-focus-visible:outline-2 peer-focus-visible:outline-ring"
+								style={{ background: `oklch(0.62 0.2 ${hue})` }}
+							/>
+						</label>
+					))}
+				</div>
+			</fieldset>
 		</div>
 	);
 }

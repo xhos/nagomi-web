@@ -16,10 +16,9 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
 						gcTime: 10 * 60 * 1000,
 						// Retry failed requests
 						retry: 3,
-						// Refetch on window focus for fresh data
 						refetchOnWindowFocus: false,
-						// Enable deduplication for same queries
-						refetchOnMount: false,
+						// only stale queries, so an edit made on another page shows up here
+						refetchOnMount: true,
 						refetchOnReconnect: false,
 					},
 				},

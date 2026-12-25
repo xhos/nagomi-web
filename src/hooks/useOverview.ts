@@ -1,518 +1,478 @@
-import { useQuery } from "@tanstack/react-query";
+import { create } from "@bufbuild/protobuf";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import {
 	addDays,
-	differenceInCalendarDays,
 	endOfMonth,
+	format,
 	getDaysInMonth,
 	isSameMonth,
 	startOfDay,
 	startOfMonth,
+	subDays,
 	subMonths,
 } from "date-fns";
+import { useRef } from "react";
+import { DateSchema } from "@/gen/google/type/date_pb";
+import type { Money } from "@/gen/google/type/money_pb";
 import type { Account } from "@/gen/nagomi/v1/account_pb";
-import { AccountType, TransactionDirection } from "@/gen/nagomi/v1/enums_pb";
-import { StatementCoverageStatus } from "@/gen/nagomi/v1/statement_pb";
-import type { StatementAlert } from "@/gen/nagomi/v1/statement_services_pb";
+import type { Category } from "@/gen/nagomi/v1/category_pb";
+import {
+	AccountType,
+	Granularity,
+	TransactionDirection,
+} from "@/gen/nagomi/v1/enums_pb";
 import type { Transaction } from "@/gen/nagomi/v1/transaction_pb";
 import { dashboardApi } from "@/lib/api/dashboard";
 import { transactionsApi } from "@/lib/api/transactions";
-import { comparisonMonths, nextOccurrence } from "@/lib/overview-history";
+import {
+	categoryColors,
+	categoryLabels,
+	FEES,
+	isMoveSlug,
+	planKeys,
+	planSlices,
+	type Slice,
+	type Spend,
+	spendingSlices,
+	UNSORTED,
+} from "@/lib/overview";
+import { comparisonMonths } from "@/lib/overview-history";
 import { collectPages } from "@/lib/pagination";
 import { REPORTING_CURRENCY, reportingAmount } from "@/lib/reporting";
 import { formatAmount } from "@/lib/utils/transaction";
 import { useAccounts } from "./useAccounts";
 import { useCategories } from "./useCategories";
 import { useConnections } from "./useConnections";
+import { usePlan } from "./usePlan";
 import { useUnlinkedReceiptCount } from "./useReceipts";
 import { useUserId } from "./useSession";
-import { useFriendBalances } from "./useSplits";
 import { useStatementAlerts } from "./useStatements";
 import { useUncategorizedCount } from "./useTransactionsQuery";
 import { useTransferSuggestions } from "./useTransfers";
 
 const { DIRECTION_INCOMING: IN, DIRECTION_OUTGOING: OUT } =
 	TransactionDirection;
-const MOVES = new Set(["transfers", "investing"]);
 const LOOKBACK_MONTHS = 3;
+const RECENT_DAYS = 30;
 
 export interface PacePoint {
 	day: number;
-	current?: number;
-	typical: number;
+	// undefined after today
+	spent?: number;
+	// undefined without earlier months to compare with
+	usual?: number;
 }
-export interface CategorySpend {
-	slug: string;
+
+export interface OverviewTx {
+	id: bigint;
+	date: Date;
+	name: string;
+	// a category key as in lib/overview
+	key: string;
+	label: string;
 	color?: string;
+	kind: "spend" | "income" | "move";
 	amount: number;
-	average: number;
+	currency: string;
+	// what it adds to the day's spending
+	spent: number;
 }
-export interface Recurring {
-	accountId: bigint;
-	originalAmount: number;
-	originalCurrency: string;
-	merchant: string;
-	direction: TransactionDirection;
-	amount: number;
-	approximate: boolean;
-	next: Date;
-	cadence: "weekly" | "biweekly" | "monthly";
+
+export interface Overview {
+	month: Date;
+	isCurrent: boolean;
+	hasEarlier: boolean;
+	today: Date;
+	categories: Category[];
+	// what each category costs in a usual month
+	usual: Map<string, number>;
+	plan: Slice[];
+	spending: Slice[];
+	planPace: PacePoint[];
+	spendingPace: PacePoint[];
+	netWorth: { date: Date; value: number }[];
+	accountColumns: AccountColumn[];
+	transactions: OverviewTx[];
+	listFrom: Date;
+	attention: { text: string; href: string }[];
 }
-export interface AccountRow {
-	account: Account;
-	balance: number;
+
+export interface AccountColumn {
+	label: string;
+	total: number;
+	// the group's total on each of the last 30 days
 	series: number[];
-	// undefined when the balance's currency has no exchange rate
-	reportingBalance?: number;
-}
-export interface Attention {
-	kind:
-		| "uncategorized"
-		| "transfers"
-		| "receipts"
-		| "friend"
-		| "sync"
-		| "rates"
-		| "statements";
-	text: string;
-	href: string;
-	amount?: number;
-	originalAmount?: number;
-	originalCurrency?: string;
+	accounts: { account: Account; balance: number; currency: string }[];
 }
 
-const STATEMENT_ALERT_TEXT: [StatementCoverageStatus, string, string][] = [
-	[StatementCoverageStatus.MISSING, "statement missing", "statements missing"],
-	[StatementCoverageStatus.DUE, "statement due", "statements due"],
-	[
-		StatementCoverageStatus.UNBALANCED,
-		"statement doesn't add up",
-		"statements don't add up",
-	],
+const COLUMNS: [string, AccountType[]][] = [
+	["cash", [AccountType.ACCOUNT_CHEQUING, AccountType.ACCOUNT_SAVINGS]],
+	["cards", [AccountType.ACCOUNT_CREDIT_CARD]],
+	["investments", [AccountType.ACCOUNT_INVESTMENT]],
+	["other", [AccountType.ACCOUNT_OTHER, AccountType.ACCOUNT_UNSPECIFIED]],
+	["friends", [AccountType.ACCOUNT_FRIEND]],
 ];
-
-// one item per account and kind of problem: "chequing: 2 statements due"
-function statementAttention(
-	alerts: StatementAlert[],
-	accounts: Account[],
-): Attention[] {
-	const items: Attention[] = [];
-	for (const account of accounts) {
-		const mine = alerts.filter((a) => a.accountId === account.id);
-		for (const [status, one, many] of STATEMENT_ALERT_TEXT) {
-			const n = mine.filter((a) => a.period?.status === status).length;
-			if (!n) continue;
-			items.push({
-				kind: "statements",
-				text: `${account.friendlyName || account.name}: ${n} ${n === 1 ? one : many}`,
-				href: `/accounts?account=${account.id}`,
-			});
-		}
-	}
-	return items;
-}
 
 const txDate = (t: Transaction) =>
 	new Date(Number(t.txDate?.seconds ?? BigInt(0)) * 1000);
-const median = (xs: number[]) => {
-	const s = [...xs].sort((a, b) => a - b);
-	return s.length % 2
-		? s[(s.length - 1) / 2]
-		: (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
-};
-const topSlug = (slug?: string) => slug?.split(".")[0];
+const protoDate = (d: Date) =>
+	create(DateSchema, {
+		year: d.getFullYear(),
+		month: d.getMonth() + 1,
+		day: d.getDate(),
+	});
+const plural = (n: number, one: string, many = `${one}s`) =>
+	`${n} ${n === 1 ? one : many}`;
 
-async function fetchAll(userId: string, startDate: Date, endDate: Date) {
-	return collectPages((cursor) =>
-		transactionsApi.list({
-			userId,
-			limit: 500,
-			startDate,
-			endDate,
-			cursor,
-		}),
-	);
-}
-
+// `month` is the first day of the month to look at. accounts and net worth are
+// always today's
 export function useOverview(month: Date) {
 	const userId = useUserId();
+	const last = useRef<Overview>(undefined);
 	const today = startOfDay(new Date());
-	const monthStart = startOfMonth(month);
-	const monthEnd = endOfMonth(month);
-	const current = isSameMonth(month, today);
-	const rangeStart = startOfMonth(subMonths(monthStart, LOOKBACK_MONTHS));
-	const rangeEnd = monthEnd > today ? monthEnd : today;
+	const tomorrow = addDays(today, 1);
+	const thisMonth = startOfMonth(today);
+	const isCurrent = isSameMonth(month, today);
 
 	const accountQuery = useAccounts();
 	const { accounts } = accountQuery;
 	const categoryQuery = useCategories();
 	const { categoryMap, categories } = categoryQuery;
 	const connectionQuery = useConnections();
-	const { connections } = connectionQuery;
+	const planQuery = usePlan(month);
+	const currentPlanQuery = usePlan(thisMonth);
 	const receipts = useUnlinkedReceiptCount();
-	const friends = useFriendBalances();
 	const uncategorized = useUncategorizedCount();
 	const transferSuggestions = useTransferSuggestions();
 	const statementAlerts = useStatementAlerts();
 
-	const txQuery = useQuery({
-		queryKey: [
-			"transactions",
-			"overview",
-			userId,
-			rangeStart.toISOString(),
-			rangeEnd.toISOString(),
-		],
-		queryFn: () => fetchAll(userId as string, rangeStart, addDays(rangeEnd, 1)),
+	// one query per month, so stepping back only loads what's new. the current months
+	// are always there for account balances and colours
+	const lookback = (m: Date) =>
+		Array.from({ length: LOOKBACK_MONTHS + 1 }, (_, i) => +subMonths(m, i));
+	const needed = [...new Set([...lookback(thisMonth), ...lookback(month)])];
+	// one more, so the next step back is instant
+	const ahead = +subMonths(month, LOOKBACK_MONTHS + 1);
+	const monthQueries = useQueries({
+		queries: [...needed, ...(needed.includes(ahead) ? [] : [ahead])].map(
+			(time) => {
+				const m = new Date(time);
+				return {
+					queryKey: ["transactions", "month", userId, format(m, "yyyy-MM")],
+					queryFn: async () => {
+						const all = await collectPages((cursor) =>
+							transactionsApi.list({
+								userId: userId as string,
+								limit: 500,
+								startDate: m,
+								endDate: addDays(endOfMonth(m), 1),
+								cursor,
+							}),
+						);
+						return all.filter((t) => isSameMonth(txDate(t), m));
+					},
+					enabled: !!userId,
+					staleTime: 60 * 1000,
+				};
+			},
+		),
+	});
+	const txQueries = monthQueries.slice(0, needed.length);
+	// core starts the history at the first transaction, however early it's asked for
+	const earliestQuery = useQuery({
+		queryKey: ["transactions", "earliest", userId, today.toISOString()],
+		queryFn: async () => {
+			const { dataPoints } = await dashboardApi.getNetWorthHistory({
+				userId: userId as string,
+				startDate: protoDate(new Date(2000, 0, 1)),
+				endDate: protoDate(today),
+				granularity: Granularity.MONTH,
+			});
+			const first = dataPoints[0]?.date;
+			return first ? new Date(first.year, first.month - 1, first.day) : null;
+		},
 		enabled: !!userId,
-		staleTime: 60 * 1000,
+	});
+	// weekly over a year, landing on today. under "transactions" so that anything
+	// that changes a transaction refreshes it too
+	const historyQuery = useQuery({
+		queryKey: ["transactions", "net-worth", userId, today.toISOString()],
+		queryFn: () =>
+			dashboardApi.getNetWorthHistory({
+				userId: userId as string,
+				startDate: protoDate(subDays(today, 364)),
+				endDate: protoDate(today),
+				granularity: Granularity.WEEK,
+			}),
+		enabled: !!userId,
 	});
 
-	const txs = txQuery.data ?? [];
+	const txs = txQueries.flatMap((q) => q.data ?? []);
+	const txLoading = txQueries.some((q) => q.isLoading);
+	const currencyOf = (m: Money | undefined, fallback = REPORTING_CURRENCY) =>
+		m?.currencyCode || fallback;
 	const currencies = [
-		...new Set(
-			[
-				...accounts.map((a) => a.balance?.currencyCode ?? a.mainCurrency),
-				...txs.map((t) => t.txAmount?.currencyCode ?? ""),
-				...(friends.data ?? []).map((f) => f.balance?.currencyCode ?? ""),
-			].filter(Boolean),
-		),
+		...new Set([
+			...accounts.map((a) => currencyOf(a.balance, a.mainCurrency)),
+			...txs.map((t) => currencyOf(t.txAmount)),
+		]),
 	].sort();
 	const ratesQuery = useQuery({
 		queryKey: ["reporting-rates", userId, currencies],
 		queryFn: () => dashboardApi.getExchangeRates(currencies),
-		enabled:
-			!!userId &&
-			!accountQuery.isLoading &&
-			!txQuery.isLoading &&
-			!friends.isLoading,
+		enabled: !!userId && !accountQuery.isLoading && !txLoading,
 		staleTime: 60 * 60 * 1000,
 	});
-	const isLoading =
-		ratesQuery.isPending ||
-		[
-			accountQuery,
-			categoryQuery,
-			connectionQuery,
-			receipts,
-			friends,
-			uncategorized,
-			transferSuggestions,
-			statementAlerts,
-			txQuery,
-		].some((q) => q.isLoading);
-	const error =
-		accountQuery.error ??
-		categoryQuery.error ??
-		connectionQuery.error ??
-		receipts.error ??
-		friends.error ??
-		uncategorized.error ??
-		transferSuggestions.error ??
-		statementAlerts.error ??
-		txQuery.error ??
-		ratesQuery.error;
-	const rates = ratesQuery.data ?? {};
-	// Currencies the exchange API can't price are left out of reporting totals.
-	const unconverted = ratesQuery.data
-		? currencies.filter((c) => c !== REPORTING_CURRENCY && !(c in rates))
-		: [];
-	const convertible = (amount: Transaction["txAmount"]) =>
-		!unconverted.includes(amount?.currencyCode ?? "");
-	// Results stay hidden while rates load or a dependency fails.
-	const converted = (amount: Transaction["txAmount"]) => {
-		if (isLoading || error || !convertible(amount)) return 0;
-		return reportingAmount(amount, rates);
-	};
 
-	const real = accounts.filter((a) => a.type !== AccountType.ACCOUNT_FRIEND);
-	const realIds = new Set(real.map((a) => a.id));
-	const currency = REPORTING_CURRENCY;
+	const queries = [
+		accountQuery,
+		categoryQuery,
+		connectionQuery,
+		planQuery,
+		currentPlanQuery,
+		receipts,
+		uncategorized,
+		transferSuggestions,
+		statementAlerts,
+		...txQueries,
+		earliestQuery,
+		historyQuery,
+		ratesQuery,
+	];
+	const error = queries.find((q) => q.error)?.error;
+	const isLoading = ratesQuery.isPending || queries.some((q) => q.isLoading);
+	// while another month loads, the one before it stays on screen
+	if (isLoading || error) return { error, data: last.current };
+
+	const rates = ratesQuery.data ?? {};
+	// currencies the exchange api can't price are left out of every total
+	const unpriced = currencies.filter(
+		(c) => c !== REPORTING_CURRENCY && !(c in rates),
+	);
+	const converted = (m: Money | undefined) =>
+		unpriced.includes(currencyOf(m)) ? 0 : reportingAmount(m, rates);
+
+	const real = new Set(
+		accounts
+			.filter((a) => a.type !== AccountType.ACCOUNT_FRIEND)
+			.map((a) => a.id),
+	);
 	const slugOf = (t: Transaction) =>
 		t.category?.slug ?? categoryMap.get(t.categoryId?.toString() ?? "")?.slug;
 	// a linked transfer only counts the fee its outgoing side lost on the way
 	const counted = (t: Transaction) =>
 		!t.transfer ? t.txAmount : t.direction === OUT ? t.transfer.fee : undefined;
 	const isMove = (t: Transaction) =>
-		MOVES.has(topSlug(slugOf(t)) ?? "") || (!!t.transfer && !counted(t));
-	const spend = (t: Transaction) =>
-		t.direction === OUT && realIds.has(t.accountId) && !isMove(t);
-	const income = (t: Transaction) =>
-		t.direction === IN && realIds.has(t.accountId) && !isMove(t);
+		isMoveSlug(slugOf(t)) || (!!t.transfer && !counted(t));
 
-	const inMonth = (t: Transaction, m: Date) => isSameMonth(txDate(t), m);
-	const sum = (xs: Transaction[]) =>
-		xs.reduce((n, t) => n + converted(counted(t)), 0);
-
-	// cumulative-by-day for one month, padded to `days`
-	const cumulative = (
-		m: Date,
-		pred: (t: Transaction) => boolean,
-		days: number,
-	) => {
-		const daily = new Array<number>(days).fill(0);
-		for (const t of txs) {
-			if (!pred(t) || !inMonth(t, m)) continue;
-			const d = txDate(t).getDate() - 1;
-			if (d < days) daily[d] += converted(counted(t));
-		}
-		let acc = 0;
-		return daily.map((v) => (acc += v));
-	};
-
-	const daysInMonth = getDaysInMonth(monthStart);
-	const throughDay = current
-		? today.getDate()
-		: monthEnd < today
-			? daysInMonth
-			: 0;
-	const cur = cumulative(monthStart, spend, daysInMonth);
+	const spending: Spend[] = txs
+		.filter(
+			(t) =>
+				t.direction === OUT &&
+				real.has(t.accountId) &&
+				!isMove(t) &&
+				txDate(t) < tomorrow,
+		)
+		.map((t) => ({
+			date: txDate(t),
+			key: t.transfer ? FEES : (t.categoryId?.toString() ?? UNSORTED),
+			amount: converted(counted(t)),
+		}));
+	const inMonth = spending.filter((s) => isSameMonth(s.date, month));
 	const prior = comparisonMonths(
-		monthStart,
+		month,
 		LOOKBACK_MONTHS,
-		txs.filter((t) => realIds.has(t.accountId)).map(txDate),
-	);
-	const priorCum = prior.map((m) => cumulative(m, spend, 31));
-	const typicalAt = (day: number) =>
-		priorCum.length
-			? priorCum.reduce((n, c) => n + c[Math.min(day, c.length) - 1], 0) /
-				priorCum.length
-			: 0;
-
-	const pace: PacePoint[] = Array.from({ length: daysInMonth }, (_, i) => ({
-		day: i + 1,
-		current: i < throughDay ? cur[i] : undefined,
-		typical: typicalAt(i + 1),
-	}));
-	const spent = throughDay ? cur[throughDay - 1] : 0;
-	const typicalNow = typicalAt(Math.max(throughDay, 1));
-	const typicalMonth = typicalAt(daysInMonth);
-	const incomeMonth = sum(
-		txs.filter((t) => income(t) && inMonth(t, monthStart)),
+		earliestQuery.data ? [earliestQuery.data] : [],
 	);
 
-	// categories, this month vs average of prior months
-	const byTop = new Map<string, CategorySpend>();
-	const add = (key: string, amount: number, avg: boolean) => {
-		const row = byTop.get(key) ?? {
-			slug: key,
-			color: categories.find((c) => c.slug === key)?.color,
-			amount: 0,
-			average: 0,
-		};
-		if (avg) row.average += amount / Math.max(priorCum.length, 1);
-		else row.amount += amount;
-		byTop.set(key, row);
-	};
-	const cutDay = current ? throughDay : 31;
-	for (const t of txs) {
-		if (!spend(t)) continue;
-		const key = t.transfer ? "fees" : (topSlug(slugOf(t)) ?? "uncategorized");
-		const d = txDate(t);
-		if (isSameMonth(d, monthStart) && d <= addDays(today, 1))
-			add(key, converted(counted(t)), false);
-		else if (d.getDate() <= cutDay && prior.some((m) => isSameMonth(d, m)))
-			add(key, converted(counted(t)), true);
-	}
-	const whereItWent = [...byTop.values()]
-		.filter((c) => c.amount > 0 || c.average > 0)
-		.sort((a, b) => b.amount - a.amount);
+	const targetsOf = (plan: typeof planQuery.data) =>
+		(plan ?? []).map((t) => ({
+			categoryId: t.categoryId,
+			amount: formatAmount(t.target),
+			moved: formatAmount(t.moved),
+		}));
+	const targets = targetsOf(planQuery.data);
+	const labels = categoryLabels(categories);
+	// from today's plan and months, so a category looks the same in every month
+	const colors = categoryColors(
+		categories,
+		targetsOf(currentPlanQuery.data),
+		spending.filter((s) => s.date >= subMonths(thisMonth, LOOKBACK_MONTHS)),
+	);
 
-	// recurring: same merchant, steady cadence, next occurrence in the next 30 days
-	const groups = new Map<string, Transaction[]>();
-	for (const t of txs) {
-		if (!realIds.has(t.accountId) || isMove(t) || t.transfer || !t.merchant)
-			continue;
-		if (txDate(t) >= addDays(today, 1)) continue;
-		const key = `${t.accountId}:${t.txAmount?.currencyCode}:${t.direction}:${t.merchant}`;
-		groups.set(key, [...(groups.get(key) ?? []), t]);
-	}
-	const upcoming: Recurring[] = [];
-	for (const list of groups.values()) {
-		if (list.length < 3) continue;
-		const sorted = [...list].sort((a, b) => +txDate(a) - +txDate(b));
-		const gaps = sorted
-			.slice(1)
-			.map((t, i) => differenceInCalendarDays(txDate(t), txDate(sorted[i])))
-			.filter((g) => g > 0);
-		if (gaps.length < 2) continue;
-		const gap = median(gaps);
-		const cadence =
-			gap >= 26 && gap <= 33
-				? "monthly"
-				: gap >= 12 && gap <= 16
-					? "biweekly"
-					: gap >= 6 && gap <= 8
-						? "weekly"
-						: null;
-		if (!cadence) continue;
-		// short cadences need more evidence and steady amounts; bills may vary
-		const minGaps = cadence === "monthly" ? 2 : 3;
-		const amountTolerance = cadence === "monthly" ? 0.35 : 0.1;
-		if (gaps.length < minGaps) continue;
-		if (gaps.some((g) => Math.abs(g - gap) > Math.max(2, gap * 0.15))) continue;
-		const amounts = sorted.map((t) => formatAmount(t.txAmount));
-		const amount = median(amounts);
-		if (amounts.some((a) => Math.abs(a - amount) > amount * amountTolerance))
-			continue;
-		const approximate = amounts.some(
-			(a) => Math.abs(a - amount) > amount * 0.05,
-		);
-		const next = nextOccurrence(
-			txDate(sorted[sorted.length - 1]),
-			cadence === "monthly",
-			gap,
-			today,
-		);
-		if (!next) continue;
-		if (differenceInCalendarDays(next, today) > 30) continue;
-		const last = sorted[sorted.length - 1];
-		upcoming.push({
-			accountId: last.accountId,
-			originalAmount: amount,
-			originalCurrency: last.txAmount?.currencyCode ?? currency,
-			merchant: last.merchant as string,
-			direction: last.direction,
-			amount:
-				(converted(last.txAmount) / (formatAmount(last.txAmount) || 1)) *
-				amount,
-			approximate,
-			next: startOfDay(next),
-			cadence,
-		});
-	}
-	upcoming.sort((a, b) => +a.next - +b.next);
+	// what each category costs in a usual month
+	const usual = new Map<string, number>();
+	for (const s of spending)
+		if (prior.some((m) => isSameMonth(s.date, m)))
+			usual.set(s.key, (usual.get(s.key) ?? 0) + s.amount / prior.length);
 
-	// accounts with a 30-day balance series, walked back from today's balance
-	const accountRows: AccountRow[] = real
-		.map((account) => {
-			const balance = formatAmount(account.balance);
-			const mine = txs.filter((t) => t.accountId === account.id);
-			const series: number[] = [];
-			for (let i = 29; i >= 0; i--) {
-				const cut = addDays(today, -i + 1);
-				const after = mine
-					.filter((t) => txDate(t) >= cut)
-					.reduce(
-						(n, t) =>
-							n + (t.direction === IN ? 1 : -1) * formatAmount(t.txAmount),
-						0,
-					);
-				series.push(balance - after);
-			}
+	const daysInMonth = getDaysInMonth(month);
+	const paceOf = (items: Spend[]): PacePoint[] => {
+		const byDay = (m: Date, day: number) =>
+			items
+				.filter((s) => isSameMonth(s.date, m) && s.date.getDate() <= day)
+				.reduce((n, s) => n + s.amount, 0);
+		return Array.from({ length: daysInMonth }, (_, i) => {
+			const day = i + 1;
+			// the last day stands for the whole month, however long the others were
+			const cut = day === daysInMonth ? 31 : day;
 			return {
-				account,
-				balance,
-				series,
-				reportingBalance: convertible(account.balance)
-					? converted(account.balance)
+				day,
+				spent:
+					!isCurrent || day <= today.getDate() ? byDay(month, day) : undefined,
+				usual: prior.length
+					? prior.reduce((n, m) => n + byDay(m, cut), 0) / prior.length
 					: undefined,
 			};
+		});
+	};
+	const inPlan = planKeys(categories, targets);
+
+	const transactions: OverviewTx[] = txs
+		.filter((t) => {
+			const date = txDate(t);
+			if (!real.has(t.accountId) || date >= tomorrow) return false;
+			// one row per linked transfer, at the side the money left
+			if (t.transfer && t.direction === IN) return false;
+			return (
+				isSameMonth(date, month) ||
+				(isCurrent && date >= subDays(today, RECENT_DAYS - 1))
+			);
 		})
-		.sort((a, b) => a.account.type - b.account.type);
+		.sort((a, b) => +txDate(b) - +txDate(a) || Number(b.id - a.id))
+		.map((t) => {
+			const kind = isMove(t) || t.transfer ? "move" : t.direction === IN;
+			const key = t.transfer ? FEES : (t.categoryId?.toString() ?? UNSORTED);
+			return {
+				id: t.id,
+				date: txDate(t),
+				name: t.merchant || t.description || "no description",
+				key,
+				label: t.transfer ? "transfer" : (labels.get(key) ?? UNSORTED),
+				color: colors.get(key),
+				kind: kind === "move" ? kind : kind ? "income" : "spend",
+				amount: formatAmount(t.txAmount),
+				currency: currencyOf(t.txAmount),
+				spent: t.direction === OUT && !isMove(t) ? converted(counted(t)) : 0,
+			};
+		});
 
-	const netWorth = accountRows.reduce(
-		(n, r) => n + (r.reportingBalance ?? 0),
-		0,
+	// balances on each of the last 30 days, walked back from today's
+	const series = (account: Account) => {
+		const currency = currencyOf(account.balance, account.mainCurrency);
+		const rate = currency === REPORTING_CURRENCY ? 1 : (rates[currency] ?? 0);
+		const mine = txs.filter((t) => t.accountId === account.id && !t.forgiven);
+		const balance = formatAmount(account.balance);
+		return Array.from({ length: RECENT_DAYS }, (_, i) => {
+			const cut = addDays(today, i - RECENT_DAYS + 2);
+			const after = mine
+				.filter((t) => txDate(t) >= cut)
+				.reduce(
+					(n, t) =>
+						n + (t.direction === IN ? 1 : -1) * formatAmount(t.txAmount),
+					0,
+				);
+			return (balance - after) * rate;
+		});
+	};
+	const recentlyUsed = new Set(
+		txs
+			.filter((t) => txDate(t) >= subDays(today, RECENT_DAYS))
+			.map((t) => t.accountId),
 	);
-	const netWorth30 = accountRows.reduce(
-		(n, r) =>
-			n +
-			r.series[0] *
-				(rates[r.account.balance?.currencyCode ?? r.account.mainCurrency] ??
-					(r.account.mainCurrency === currency ? 1 : 0)),
-		0,
-	);
-	const cash = accountRows
-		.filter((r) =>
-			[
-				AccountType.ACCOUNT_CHEQUING,
-				AccountType.ACCOUNT_SAVINGS,
-				AccountType.ACCOUNT_CREDIT_CARD,
-			].includes(r.account.type),
-		)
-		.reduce((n, r) => n + (r.reportingBalance ?? 0), 0);
+	const accountColumns: AccountColumn[] = COLUMNS.flatMap(([label, types]) => {
+		const group = accounts.filter((a) => types.includes(a.type));
+		// empty accounts nobody used lately stay on the accounts page
+		const shown = group.filter(
+			(a) => formatAmount(a.balance) !== 0 || recentlyUsed.has(a.id),
+		);
+		if (!shown.length) return [];
+		const all = shown.map(series);
+		return {
+			label,
+			total: shown.reduce((n, a) => n + converted(a.balance), 0),
+			series: all[0].map((_, day) => all.reduce((n, s) => n + s[day], 0)),
+			accounts: shown.map((account) => ({
+				account,
+				balance: formatAmount(account.balance),
+				currency: currencyOf(account.balance, account.mainCurrency),
+			})),
+		};
+	});
 
-	const nextPayday = upcoming.find((u) => u.direction === IN);
+	const netWorthNow = accounts
+		.filter((a) => real.has(a.id))
+		.reduce((n, a) => n + converted(a.balance), 0);
+	const netWorth = (historyQuery.data?.dataPoints ?? [])
+		.map((p) => ({
+			date: new Date(
+				p.date?.year ?? 0,
+				(p.date?.month ?? 1) - 1,
+				p.date?.day ?? 1,
+			),
+			value: formatAmount(p.netWorth),
+		}))
+		.filter((p) => p.date < today);
+	netWorth.push({ date: today, value: netWorthNow });
 
-	const attention: Attention[] = [];
-	if (uncategorized.data)
+	const toSort = uncategorized.data ?? 0;
+	const toMatch = receipts.data ?? 0;
+	const toConfirm = transferSuggestions.data?.length ?? 0;
+	const statements = statementAlerts.data?.length ?? 0;
+	const attention: { text: string; href: string }[] = [];
+	if (toSort)
 		attention.push({
-			kind: "uncategorized",
-			text: `${uncategorized.data} uncategorized transaction${uncategorized.data === 1 ? "" : "s"}`,
+			text: `${toSort} to sort`,
 			href: "/transactions?uncategorized=1",
 		});
-	const possibleTransfers = transferSuggestions.data?.length ?? 0;
-	if (possibleTransfers)
+	if (toMatch)
 		attention.push({
-			kind: "transfers",
-			text: `${possibleTransfers} possible transfer${possibleTransfers === 1 ? "" : "s"} to confirm`,
-			href: "/transactions",
-		});
-	const unlinked = receipts.data ?? 0;
-	if (unlinked)
-		attention.push({
-			kind: "receipts",
-			text: `${unlinked} receipt${unlinked === 1 ? "" : "s"} not linked to a transaction`,
+			text: `${plural(toMatch, "receipt")} to match`,
 			href: "/receipts",
 		});
-	for (const f of friends.data ?? []) {
-		const b = formatAmount(f.balance);
-		if (!b) continue;
+	if (toConfirm)
 		attention.push({
-			kind: "friend",
-			text: b > 0 ? `${f.friendName} owes you` : `You owe ${f.friendName}`,
-			href: "/friends",
-			amount: Math.abs(converted(f.balance)),
-			originalAmount: Math.abs(b),
-			originalCurrency: f.balance?.currencyCode,
+			text: `${plural(toConfirm, "transfer")} to confirm`,
+			href: "/transactions",
 		});
-	}
-	attention.push(...statementAttention(statementAlerts.data ?? [], accounts));
-	if (unconverted.length)
+	if (statements)
 		attention.push({
-			kind: "rates",
-			text: `No exchange rate for ${unconverted.join(", ")}; left out of ${currency} totals`,
+			text: `${plural(statements, "statement")} to check`,
 			href: "/accounts",
 		});
-	for (const c of connections) {
-		const last = c.lastSynced
-			? new Date(Number(c.lastSynced.seconds) * 1000)
-			: undefined;
+	for (const c of connectionQuery.connections) {
 		const overdue =
 			c.nextRunAt &&
 			Date.now() - Number(c.nextRunAt.seconds) * 1000 > 60 * 60 * 1000;
 		if (c.status !== "active" || overdue)
 			attention.push({
-				kind: "sync",
-				text:
-					c.status !== "active"
-						? `${c.provider} connection is ${c.status}`
-						: `${c.provider} sync is overdue${last ? "" : "; never synced"}`,
+				text: `${c.provider} isn't syncing`,
 				href: "/settings",
 			});
 	}
+	if (unpriced.length)
+		attention.push({
+			text: `no rate for ${unpriced.join(", ")}`,
+			href: "/accounts",
+		});
 
-	return {
-		isLoading,
-		error,
-		currency,
-		hasForeignCurrency: currencies.some((c) => c !== currency),
-		current,
-		throughDay,
-		daysInMonth,
+	const data: Overview = {
+		month,
+		isCurrent,
+		hasEarlier: !!earliestQuery.data && earliestQuery.data < month,
+		today,
+		categories,
+		usual,
+		plan: planSlices(categories, targets, inMonth, colors),
+		spending: spendingSlices(categories, inMonth, colors),
+		planPace: paceOf(spending.filter((s) => inPlan.has(s.key))),
+		spendingPace: paceOf(spending),
 		netWorth,
-		netWorthDelta: netWorth - netWorth30,
-		spent,
-		typicalNow,
-		typicalMonth,
-		incomeMonth,
-		cash,
-		nextPayday,
-		pace,
-		priorMonths: priorCum.length,
-		whereItWent,
-		upcoming,
-		accountRows,
+		accountColumns,
+		transactions,
+		listFrom: isCurrent ? subDays(today, RECENT_DAYS - 1) : month,
 		attention,
 	};
+	last.current = data;
+	return { error, data };
 }

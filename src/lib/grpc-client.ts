@@ -5,6 +5,7 @@ import { CategoryService } from "@/gen/nagomi/v1/category_services_pb";
 import { ConnectionsService } from "@/gen/nagomi/v1/connection_services_pb";
 import { DashboardService } from "@/gen/nagomi/v1/dashboard_services_pb";
 import { EmailService } from "@/gen/nagomi/v1/email_services_pb";
+import { PlanService } from "@/gen/nagomi/v1/plan_services_pb";
 import { ReceiptService } from "@/gen/nagomi/v1/receipt_services_pb";
 import { RuleService } from "@/gen/nagomi/v1/rule_services_pb";
 import { StatementService } from "@/gen/nagomi/v1/statement_services_pb";
@@ -32,6 +33,9 @@ export const transactionClient = DEMO
 export const categoryClient = DEMO
 	? demo.categoryClient
 	: createClient(CategoryService, transport as Transport);
+export const planClient = DEMO
+	? demo.planClient
+	: createClient(PlanService, transport as Transport);
 export const ruleClient = DEMO
 	? demo.ruleClient
 	: createClient(RuleService, transport as Transport);

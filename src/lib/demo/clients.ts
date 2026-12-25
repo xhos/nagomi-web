@@ -69,6 +69,12 @@ import {
 	TransferMethod,
 	TransferStatus,
 } from "@/gen/nagomi/v1/enums_pb";
+import {
+	GetPlanResponseSchema,
+	MoveTargetResponseSchema,
+	PlanService,
+	SetTargetsResponseSchema,
+} from "@/gen/nagomi/v1/plan_services_pb";
 import { ReceiptSchema, ReceiptStatus } from "@/gen/nagomi/v1/receipt_pb";
 import {
 	DeleteReceiptResponseSchema,
@@ -749,6 +755,97 @@ export const categoryClient = fake(CategoryService, {
 	},
 });
 
+const monthOf = (d?: ProtoDate) => {
+	if (!d?.year || d.month < 1 || d.month > 12)
+		throw new ConnectError("month is required", Code.InvalidArgument);
+	return `${d.year}-${String(d.month).padStart(2, "0")}`;
+};
+
+function planned(month: string) {
+	const targets = new Map<bigint, { cents: number; moved: number }>();
+	for (const c of db.categories) {
+		const row = db.targets
+			.filter((t) => t.categoryId === c.id && t.fromMonth <= month)
+			.sort((a, b) => b.fromMonth.localeCompare(a.fromMonth))[0];
+		if (row?.cents === undefined || row.cents === null) continue;
+		const moved =
+			db.targetMoves.find((m) => m.categoryId === c.id && m.month === month)
+				?.cents ?? 0;
+		targets.set(c.id, { cents: row.cents + moved, moved });
+	}
+	return targets;
+}
+
+export const planClient = fake(PlanService, {
+	async getPlan(r) {
+		return create(GetPlanResponseSchema, {
+			targets: [...planned(monthOf(r.month))].map(([categoryId, t]) => ({
+				categoryId,
+				target: money(t.cents),
+				moved: money(t.moved),
+			})),
+		});
+	},
+	async setTargets(r) {
+		const month = monthOf(r.month);
+		for (const t of r.targets) {
+			if (!category(t.categoryId))
+				throw new ConnectError("category not found", Code.NotFound);
+			if (cents(t.amount) < 0)
+				throw new ConnectError(
+					"a target can't be negative",
+					Code.InvalidArgument,
+				);
+		}
+		for (const { categoryId, amount } of r.targets) {
+			db.targets = db.targets.filter(
+				(t) => t.categoryId !== categoryId || t.fromMonth !== month,
+			);
+			db.targets.push({
+				categoryId,
+				fromMonth: month,
+				cents: amount ? cents(amount) : null,
+			});
+			db.targetMoves = db.targetMoves.filter(
+				(m) => m.categoryId !== categoryId || m.month !== month,
+			);
+		}
+		return create(SetTargetsResponseSchema, {});
+	},
+	async moveTarget(r) {
+		const month = monthOf(r.month);
+		const targets = planned(month);
+		const from = targets.get(r.fromCategoryId);
+		const amount = cents(r.amount);
+		if (r.fromCategoryId === r.toCategoryId)
+			throw new ConnectError(
+				"can't move a target to itself",
+				Code.InvalidArgument,
+			);
+		if (!from || !targets.has(r.toCategoryId))
+			throw new ConnectError(
+				"both categories need a target",
+				Code.InvalidArgument,
+			);
+		if (amount <= 0 || amount > from.cents)
+			throw new ConnectError(
+				"the target is smaller than that",
+				Code.InvalidArgument,
+			);
+		for (const [categoryId, by] of [
+			[r.fromCategoryId, -amount],
+			[r.toCategoryId, amount],
+		] as const) {
+			const row = db.targetMoves.find(
+				(m) => m.categoryId === categoryId && m.month === month,
+			);
+			if (row) row.cents += by;
+			else db.targetMoves.push({ categoryId, month, cents: by });
+		}
+		return create(MoveTargetResponseSchema, {});
+	},
+});
+
 export const ruleClient = fake(RuleService, {
 	async listRules() {
 		return create(ListRulesResponseSchema, {
@@ -883,17 +980,18 @@ function periodBounds(type: PeriodType, custom?: { s?: Date; e?: Date }) {
 	}
 }
 
+// Fixed illustrative rates keep the demo deterministic; live uses core's FX provider.
+const cad: Record<string, number> = {
+	CAD: 1,
+	USD: 1.36,
+	EUR: 1.5,
+	GBP: 1.75,
+	JPY: 0.009,
+	MXN: 0.075,
+};
+
 export const dashboardClient = fake(DashboardService, {
 	async getExchangeRates(r) {
-		// Fixed illustrative rates keep the demo deterministic; live uses core's FX provider.
-		const cad: Record<string, number> = {
-			CAD: 1,
-			USD: 1.36,
-			EUR: 1.5,
-			GBP: 1.75,
-			JPY: 0.009,
-			MXN: 0.075,
-		};
 		if (!cad[r.reportingCurrency])
 			throw new Error("Unsupported reporting currency");
 		const rates: Record<string, number> = {};
@@ -1045,21 +1143,29 @@ export const dashboardClient = fake(DashboardService, {
 		const end = fromPdate(r.endDate);
 		end.setHours(23, 59, 59, 999);
 		const dataPoints = [];
-		for (let d = fromPdate(r.startDate); d <= end; d = step(d)) {
+		// like core: nothing before the first transaction
+		const earliest = tsDate(
+			sorted.find((t) => real.some((a) => a.id === t.accountId))?.txDate,
+		);
+		earliest.setHours(0, 0, 0, 0);
+		const from = fromPdate(r.startDate);
+		for (let d = from < earliest ? earliest : from; d <= end; d = step(d)) {
 			const cut =
 				secs({ seconds: BigInt(Math.floor(d.getTime() / 1000)) }) + 86399;
 			let nw = 0;
 			for (const a of real) {
-				let last: Transaction | undefined;
-				for (const t of sorted)
-					if (t.accountId === a.id && secs(t.txDate) <= cut) last = t;
-				nw += last
-					? cents(last.balanceAfter)
-					: secs(a.anchorDate) <= cut
-						? cents(a.anchorBalance)
-						: 0;
+				const mine = sorted.filter((t) => t.accountId === a.id);
+				const last = mine.findLast((t) => secs(t.txDate) <= cut);
+				// like core: the opening balance counts before the first transaction
+				const opening = mine[0]
+					? cents(mine[0].balanceAfter) -
+						(mine[0].direction === IN ? 1 : -1) * cents(mine[0].txAmount)
+					: cents(a.anchorBalance);
+				nw +=
+					(last ? cents(last.balanceAfter) : opening) *
+					(cad[a.mainCurrency] ?? 0);
 			}
-			dataPoints.push({ date: pdate(d), netWorth: money(nw) });
+			dataPoints.push({ date: pdate(d), netWorth: money(Math.round(nw)) });
 		}
 		return create(GetNetWorthHistoryResponseSchema, { dataPoints });
 	},

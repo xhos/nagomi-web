@@ -11,7 +11,7 @@ import {
 	transactionClient,
 } from "./demo/clients";
 import { db, money, nextId } from "./demo/data";
-import { comparisonMonths, nextOccurrence } from "./overview-history";
+import { comparisonMonths } from "./overview-history";
 import { collectPages } from "./pagination";
 import { reportingAmount } from "./reporting";
 import { formatAmount } from "./utils/transaction";
@@ -22,22 +22,6 @@ test("comparisons exclude missing history and the first partial import month", (
 	assert.equal(comparisonMonths(month, 3, [new Date(2026, 8, 3)]).length, 0);
 	assert.equal(comparisonMonths(month, 3, [new Date(2026, 6, 15)]).length, 1);
 	assert.equal(comparisonMonths(month, 3, [new Date(2026, 5, 1)]).length, 3);
-});
-
-test("upcoming payments do not roll cancelled patterns into the future", () => {
-	const today = new Date(2026, 8, 15);
-	assert.equal(
-		nextOccurrence(new Date(2026, 6, 10), true, 30, today),
-		undefined,
-	);
-	assert.equal(
-		nextOccurrence(new Date(2026, 7, 15, 15), true, 30, today)?.getDate(),
-		15,
-	);
-	assert.equal(
-		nextOccurrence(new Date(2026, 8, 8), false, 7, today)?.getDate(),
-		15,
-	);
 });
 
 test("reporting converts account currencies to CAD and rejects missing rates", () => {

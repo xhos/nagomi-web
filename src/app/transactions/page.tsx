@@ -37,13 +37,17 @@ export default function TransactionsPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const [filters, setFilters] = useState<TransactionFilters>({});
-	// ?uncategorized=1, from the overview. read after mount: during render a
-	// client-side navigation hasn't updated the url yet, and the server never sees it
+	// ?uncategorized=1 and ?search=, from the overview. read after mount: during render
+	// a client-side navigation hasn't updated the url yet, and the server never sees it
 	useEffect(() => {
-		if (
-			new URLSearchParams(window.location.search).get("uncategorized") === "1"
-		)
+		const params = new URLSearchParams(window.location.search);
+		if (params.get("uncategorized") === "1")
 			setFilters({ uncategorized: true });
+		const search = params.get("search");
+		if (search) {
+			setSearchInput(search);
+			setSearchQuery(search);
+		}
 	}, []);
 	const [rulePrefill, setRulePrefill] = useState<{
 		ruleName: string;

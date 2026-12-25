@@ -4,7 +4,7 @@ import { formatCurrency } from "@/lib/utils/transaction";
 interface AmountProps extends React.ComponentProps<"span"> {
 	value: number;
 	currency?: string;
-	// in: "+" and green; out: "−"; neutral: plain, "−" only when negative
+	// in: "+" and the accent; out: "−"; neutral: plain, "−" only when negative
 	tone?: "in" | "out" | "neutral";
 }
 
